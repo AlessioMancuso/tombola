@@ -1,0 +1,2733 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tombola di Famiglia - Multiplayer Live</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        velvet: {
+                            700: '#8a1422',
+                            800: '#6b0f1a',
+                            900: '#4a0710',
+                            950: '#2b0308',
+                        },
+                        felt: {
+                            700: '#1e5c45',
+                            800: '#164232',
+                            900: '#0d2b20',
+                            950: '#071a13',
+                        },
+                        gold: {
+                            200: '#fef0c3',
+                            300: '#fde08d',
+                            400: '#f5c451',
+                            500: '#d4af37',
+                            600: '#aa820a',
+                        },
+                        ivory: {
+                            50: '#fdfbf7',
+                            100: '#f7f1e3',
+                            200: '#ede0c8',
+                            300: '#dfc8a2',
+                        }
+                    },
+                    animation: {
+                        'shake': 'shake 0.55s cubic-bezier(.36,.07,.19,.97) both',
+                        'pop-in': 'popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                        'pulse-gold': 'pulseGold 2s infinite',
+                    },
+                    keyframes: {
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-2px, 0, 0) rotate(-3deg)' },
+                            '20%, 80%': { transform: 'translate3d(3px, 0, 0) rotate(3deg)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-5px, 0, 0) rotate(-5deg)' },
+                            '40%, 60%': { transform: 'translate3d(5px, 0, 0) rotate(5deg)' }
+                        },
+                        popIn: {
+                            '0%': { opacity: '0', transform: 'scale(0.6)' },
+                            '100%': { opacity: '1', transform: 'scale(1)' }
+                        },
+                        pulseGold: {
+                            '0%, 100%': { boxShadow: '0 0 0 0 rgba(212, 175, 55, 0.6)' },
+                            '50%': { boxShadow: '0 0 0 10px rgba(212, 175, 55, 0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0d2b20;
+            background-image: 
+                radial-gradient(circle at 20% 10%, rgba(212, 175, 55, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 80% 90%, rgba(107, 15, 26, 0.45) 0%, transparent 55%),
+                repeating-linear-gradient(45deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 2px, transparent 2px, transparent 10px);
+            color: #fdfbf7;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .tombola-ball {
+            background: radial-gradient(circle at 30% 30%, #ffffff 0%, #f7f1e3 45%, #d4af37 92%, #8a6608 100%);
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55), inset 0 -4px 10px rgba(138, 102, 8, 0.45);
+        }
+
+        .cartella-cell {
+            aspect-ratio: 1 / 1;
+            transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .cartella-cell:active {
+            transform: scale(0.92);
+        }
+
+        .token-marker {
+            animation: popIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            filter: drop-shadow(0 3px 4px rgba(0,0,0,0.4));
+        }
+
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #071a13;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #aa820a;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-gold-500 selection:text-velvet-950">
+
+    <!-- =====================================================================
+         SCHERMATA DI CARICAMENTO INIZIALE
+         ===================================================================== -->
+    <div id="loading-screen" class="fixed inset-0 z-50 bg-felt-950 flex flex-col items-center justify-center p-6 text-center">
+        <div class="w-16 h-16 rounded-full bg-gradient-to-br from-gold-300 via-gold-500 to-gold-600 flex items-center justify-center text-velvet-950 font-serif font-black text-3xl shadow-2xl animate-bounce mb-4 border-2 border-ivory-50">
+            90
+        </div>
+        <h2 class="font-serif text-2xl font-bold text-gold-300">Preparazione del Panariello...</h2>
+        <p class="text-sm text-ivory-200/75 mt-1">Connessione in corso al tavolo di gioco</p>
+    </div>
+
+    <!-- =====================================================================
+         SCHERMATA 1: LOBBY DI INGRESSO (CREA STANZA O ENTRA COME GIOCATORE)
+         ===================================================================== -->
+    <div id="lobby-screen" class="hidden min-h-screen flex flex-col justify-between p-4 sm:p-8">
+        <header class="max-w-5xl mx-auto w-full flex items-center justify-between py-2">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-full bg-gradient-to-br from-gold-300 via-gold-500 to-gold-600 flex items-center justify-center text-velvet-950 font-serif font-black text-xl shadow-lg border-2 border-ivory-50">
+                    90
+                </div>
+                <div>
+                    <h1 class="font-serif text-2xl sm:text-3xl font-black text-gold-300 leading-none">Tombola Reale</h1>
+                    <p class="text-xs text-ivory-200/80">Multiplayer Live per Famiglia e Amici</p>
+                </div>
+            </div>
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-felt-800 border border-gold-500/30 text-xs font-semibold text-gold-300">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Online
+            </span>
+        </header>
+
+        <main class="max-w-5xl mx-auto w-full my-auto py-6">
+            <div class="text-center max-w-2xl mx-auto mb-7">
+                <span class="inline-block px-3.5 py-1 rounded-full bg-velvet-800/90 border border-gold-500/40 text-gold-300 text-xs font-bold uppercase tracking-widest mb-3">
+                    🎄 Edizione delle Feste &bull; Riconoscimento Automatico Premi
+                </span>
+                <h2 class="font-serif text-3xl sm:text-5xl font-black text-ivory-50 leading-tight">
+                    Giocate a Tombola insieme, ognuno dal proprio telefono!
+                </h2>
+                <p class="text-sm sm:text-base text-ivory-200/80 mt-2.5">
+                    Ambo, Terno, Quaterna, Cinquina e Tombola vengono riconosciuti <strong>in automatico</strong> (incluso il Tabellone del Tomboliere) con annuncio immediato e passaggio al premio successivo!
+                </p>
+            </div>
+
+            <!-- Due Card Principali: Crea Partita (Tomboliere) vs Entra (Giocatore) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+                
+                <!-- CARD A: SONO IL TOMBOLIERE (HOST) -->
+                <div class="bg-gradient-to-br from-velvet-800 to-velvet-950 rounded-3xl p-6 sm:p-7 border-2 border-gold-500/50 shadow-2xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-4xl">🧺</span>
+                            <span class="px-3 py-1 rounded-full bg-gold-500/20 border border-gold-400/40 text-gold-300 text-xs font-bold uppercase">Regia &amp; Banco</span>
+                        </div>
+                        <h3 class="font-serif text-2xl sm:text-3xl font-black text-gold-300">Crea una Partita</h3>
+                        <p class="text-xs sm:text-sm text-ivory-100/80 mt-1 mb-5">
+                            Fai il <strong>Tomboliere</strong>: imposta costo cartella e percentuali premi, condividi il link e guida l'estrazione.
+                        </p>
+
+                        <div class="space-y-3.5">
+                            <div>
+                                <label for="host-name" class="block text-xs font-bold uppercase tracking-wider text-gold-300 mb-1">Il tuo nome (Tomboliere)</label>
+                                <input type="text" id="host-name" maxlength="22" placeholder="Es. Zio Marco, Nonno Luigi..." class="w-full px-4 py-2.5 rounded-xl bg-velvet-950/90 border border-gold-500/40 text-ivory-50 font-semibold focus:outline-none focus:border-gold-300">
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label for="host-card-price" class="block text-xs font-bold uppercase tracking-wider text-gold-300 mb-1">Costo 1 Cartella (€)</label>
+                                    <input type="number" id="host-card-price" step="0.50" min="0" max="500" value="1.00" oninput="updateLobbyHostPreview()" class="w-full px-4 py-2.5 rounded-xl bg-velvet-950/90 border border-gold-500/40 text-ivory-50 font-bold focus:outline-none focus:border-gold-300">
+                                </div>
+                                <div>
+                                    <label for="host-player-cards" class="block text-xs font-bold uppercase tracking-wider text-gold-300 mb-1">Cartelle Extra Personali</label>
+                                    <select id="host-player-cards" onchange="updateLobbyHostPreview()" class="w-full px-3 py-2.5 rounded-xl bg-velvet-950/90 border border-gold-500/40 text-ivory-50 font-bold focus:outline-none focus:border-gold-300">
+                                        <option value="0" selected>0 (Solo Tabellone)</option>
+                                        <option value="1">1 Cartella Extra</option>
+                                        <option value="2">2 Cartelle Extra</option>
+                                        <option value="3">3 Cartelle Extra</option>
+                                        <option value="4">4 Cartelle Extra</option>
+                                        <option value="6">6 Cartelle Extra</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Ripartizione Percentuali in Lobby -->
+                            <div class="p-3 rounded-xl bg-velvet-950/70 border border-gold-500/30">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-gold-300">Ripartizione Premi (%)</span>
+                                    <span id="lobby-pct-badge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">100%</span>
+                                </div>
+                                <div class="grid grid-cols-5 gap-1.5 text-center">
+                                    <div>
+                                        <label class="block text-[10px] text-ivory-200/80">Ambo</label>
+                                        <input type="number" id="lobby-pct-ambo" value="10" min="0" max="100" oninput="updateLobbyPctBadge()" class="w-full py-1 px-1 rounded-lg bg-velvet-900 border border-gold-500/30 text-center text-xs font-bold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] text-ivory-200/80">Terno</label>
+                                        <input type="number" id="lobby-pct-terno" value="15" min="0" max="100" oninput="updateLobbyPctBadge()" class="w-full py-1 px-1 rounded-lg bg-velvet-900 border border-gold-500/30 text-center text-xs font-bold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] text-ivory-200/80">Quaterna</label>
+                                        <input type="number" id="lobby-pct-quaterna" value="20" min="0" max="100" oninput="updateLobbyPctBadge()" class="w-full py-1 px-1 rounded-lg bg-velvet-900 border border-gold-500/30 text-center text-xs font-bold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] text-ivory-200/80">Cinquina</label>
+                                        <input type="number" id="lobby-pct-cinquina" value="25" min="0" max="100" oninput="updateLobbyPctBadge()" class="w-full py-1 px-1 rounded-lg bg-velvet-900 border border-gold-500/30 text-center text-xs font-bold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] text-ivory-200/80">Tombola</label>
+                                        <input type="number" id="lobby-pct-tombola" value="30" min="0" max="100" oninput="updateLobbyPctBadge()" class="w-full py-1 px-1 rounded-lg bg-velvet-900 border border-gold-500/30 text-center text-xs font-bold">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-velvet-950/75 border border-gold-500/40 cursor-pointer hover:border-gold-400 transition">
+                                <input type="checkbox" id="host-board-plays" checked onchange="updateLobbyHostPreview()" class="w-4 h-4 mt-0.5 accent-gold-500 rounded">
+                                <div class="text-xs text-ivory-100 leading-snug">
+                                    <strong class="text-gold-300">Il Tomboliere gioca con il Tabellone (6 cartelle nel montepremi)</strong>
+                                    <span id="lobby-host-quota-preview" class="block text-[11px] text-emerald-300 font-bold mt-0.5">
+                                        Quota Banco iniziale: 6 cartelle = € 6,00 nel montepremi
+                                    </span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button onclick="createRoom()" id="btn-create-room" class="mt-5 w-full py-4 px-6 rounded-2xl bg-gradient-to-b from-gold-300 via-gold-500 to-gold-600 hover:from-gold-200 hover:to-gold-500 active:scale-95 text-velvet-950 font-black text-base sm:text-lg uppercase tracking-wider shadow-[0_5px_0_#785904,0_12px_20px_rgba(0,0,0,0.45)] transition-all cursor-pointer">
+                        🚀 Apri il Tavolo e Crea Stanza
+                    </button>
+                </div>
+
+                <!-- CARD B: ENTRA IN UNA PARTITA (GIOCATORE) -->
+                <div class="bg-gradient-to-br from-felt-800 to-felt-950 rounded-3xl p-6 sm:p-7 border-2 border-gold-500/40 shadow-2xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-4xl">🎟️</span>
+                            <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold uppercase">Giocatore</span>
+                        </div>
+                        <h3 class="font-serif text-2xl sm:text-3xl font-black text-ivory-50">Entra in una Stanza</h3>
+                        <p class="text-xs sm:text-sm text-ivory-100/80 mt-1 mb-5">
+                            Inserisci il <strong>Codice Stanza</strong> comunicato dal Tomboliere (o apri il link d'invito) e scegli quante cartelle giocare.
+                        </p>
+
+                        <div class="space-y-4">
+                            <div>
+                                <label for="join-code" class="block text-xs font-bold uppercase tracking-wider text-gold-300 mb-1">Codice Stanza (6 lettere/numeri)</label>
+                                <input type="text" id="join-code" maxlength="6" placeholder="ES. TOMB26" class="w-full px-4 py-3 rounded-xl bg-felt-950/90 border border-gold-500/50 text-gold-300 font-black text-xl tracking-widest uppercase focus:outline-none focus:border-gold-300">
+                            </div>
+
+                            <div>
+                                <label for="join-name" class="block text-xs font-bold uppercase tracking-wider text-gold-300 mb-1">Il tuo Nome</label>
+                                <input type="text" id="join-name" maxlength="22" placeholder="Es. Nonna Maria, Cugina Sara..." class="w-full px-4 py-3 rounded-xl bg-felt-950/90 border border-gold-500/40 text-ivory-50 font-semibold focus:outline-none focus:border-gold-300">
+                            </div>
+
+                            <div>
+                                <label for="join-cards-count" class="block text-xs font-bold uppercase tracking-wider text-gold-300 mb-1">Quante cartelle vuoi prendere?</label>
+                                <select id="join-cards-count" class="w-full px-4 py-3 rounded-xl bg-felt-950/90 border border-gold-500/40 text-ivory-50 font-bold focus:outline-none focus:border-gold-300">
+                                    <option value="1">1 Cartella</option>
+                                    <option value="2" selected>2 Cartelle</option>
+                                    <option value="3">3 Cartelle</option>
+                                    <option value="4">4 Cartelle</option>
+                                    <option value="5">5 Cartelle</option>
+                                    <option value="6">6 Cartelle (Serie completa)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="joinRoom()" id="btn-join-room" class="mt-6 w-full py-4 px-6 rounded-2xl bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-700 hover:from-emerald-300 hover:to-emerald-600 active:scale-95 text-felt-950 font-black text-base sm:text-lg uppercase tracking-wider shadow-[0_5px_0_#064e3b,0_12px_20px_rgba(0,0,0,0.45)] transition-all cursor-pointer">
+                        🎲 Entra al Tavolo
+                    </button>
+                </div>
+
+            </div>
+        </main>
+
+        <footer class="max-w-5xl mx-auto w-full text-center text-xs text-ivory-200/50 py-2">
+            Tutti i numeri, il montepremi e le vincite si aggiornano istantaneamente su ogni dispositivo collegato.
+        </footer>
+    </div>
+
+    <!-- =====================================================================
+         SCHERMATA 2: STANZA DI GIOCO SINCRONIZZATA (TOMBOLIERE & GIOCATORI)
+         ===================================================================== -->
+    <div id="game-screen" class="hidden min-h-screen flex flex-col">
+        
+        <!-- TOP BAR DI STANZA -->
+        <header class="sticky top-0 z-40 bg-velvet-950/95 backdrop-blur-md border-b border-gold-500/35 shadow-xl">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                
+                <!-- Info Stanza & Ruolo -->
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-gold-300 to-gold-600 flex items-center justify-center text-velvet-950 font-serif font-black text-lg shadow border border-ivory-50">
+                        90
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-ivory-200/75 font-semibold">Stanza:</span>
+                            <button onclick="copyRoomLink()" class="px-2.5 py-0.5 rounded-lg bg-gold-500/20 hover:bg-gold-500/30 border border-gold-400/50 text-gold-300 font-black text-sm tracking-widest flex items-center gap-1.5 transition" title="Clicca per copiare il link d'invito">
+                                <span id="header-room-code">------</span>
+                                <span class="text-xs">📋</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-2 text-[11px] text-ivory-200/80 mt-0.5">
+                            <span id="header-role-badge" class="font-bold text-emerald-300">Giocatore</span>
+                            <span>&bull;</span>
+                            <span id="header-player-name" class="truncate max-w-[120px] sm:max-w-none">Ospite</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Controlli Rapidi Invito, WhatsApp, QR, Audio e Uscita -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button onclick="shareWhatsApp()" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-felt-950 font-extrabold text-xs flex items-center gap-1 shadow transition" title="Condividi su WhatsApp">
+                        <span>💬</span> <span class="hidden sm:inline">WhatsApp</span>
+                    </button>
+                    <button onclick="openInviteQrModal()" class="px-2.5 py-1.5 sm:py-2 rounded-xl bg-felt-800 hover:bg-felt-700 border border-gold-500/30 text-gold-300 text-xs font-bold flex items-center gap-1" title="Mostra QR Code e Link">
+                        <span>📲</span> <span class="hidden md:inline">QR Invito</span>
+                    </button>
+                    <button onclick="toggleVoice()" id="btn-voice" title="Voce Smorfia" class="px-2.5 py-1.5 sm:py-2 rounded-xl bg-felt-800 hover:bg-felt-700 border border-gold-500/30 text-ivory-50 text-xs font-bold flex items-center gap-1">
+                        <span id="icon-voice">🗣️</span>
+                        <span class="hidden md:inline" id="label-voice">Voce ON</span>
+                    </button>
+                    <button onclick="toggleSound()" id="btn-sound" title="Effetti Sonori" class="px-2.5 py-1.5 sm:py-2 rounded-xl bg-felt-800 hover:bg-felt-700 border border-gold-500/30 text-ivory-50 text-xs font-bold flex items-center gap-1">
+                        <span id="icon-sound">🔔</span>
+                        <span class="hidden md:inline" id="label-sound">Suoni ON</span>
+                    </button>
+                    <button onclick="confirmLeaveRoom()" title="Esci dalla stanza" class="px-2.5 py-1.5 sm:py-2 rounded-xl bg-velvet-800 hover:bg-red-800 border border-red-400/30 text-ivory-100 text-xs font-bold">
+                        🚪
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- BARRA MONTEPREMI, PREMIO IN PALIO ORA & QUOTE LIVE -->
+        <section class="bg-felt-950/90 border-b border-gold-500/25 shadow-inner">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+                <div class="flex flex-wrap items-center justify-between gap-2.5 mb-2.5">
+                    <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+                        <div class="bg-felt-800/90 px-3 py-1.5 rounded-xl border border-gold-500/30 flex items-center gap-1.5">
+                            <span>💰</span>
+                            <span class="text-ivory-200/80">Montepremi:</span>
+                            <strong id="live-total-pot" class="text-gold-300 font-black text-sm sm:text-base">€ 0,00</strong>
+                        </div>
+                        <div class="bg-felt-800/70 px-3 py-1.5 rounded-xl border border-gold-500/20 flex items-center gap-1.5">
+                            <span>🎟️</span>
+                            <span class="text-ivory-200/80">Cartelle:</span>
+                            <strong id="live-total-cards" class="text-ivory-50 font-bold">0</strong>
+                            <span class="text-xs text-gold-300/90">(<span id="live-card-price">€ 1,00</span>/cad.)</span>
+                        </div>
+                        <div id="next-prize-pill" class="bg-velvet-800/90 px-3 py-1.5 rounded-xl border border-gold-400/50 flex items-center gap-1.5">
+                            <span>🎯</span>
+                            <span class="text-ivory-200/80">Si gioca per:</span>
+                            <strong id="live-next-prize-label" class="text-gold-300 font-black uppercase">AMBO</strong>
+                        </div>
+                    </div>
+
+                    <!-- Pulsante Gestione Cassa & Regia (Solo Tomboliere) -->
+                    <div id="host-toolbar-buttons" class="hidden flex items-center gap-2">
+                        <button onclick="openHostSettingsModal()" class="px-3 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-velvet-950 font-black text-xs flex items-center gap-1.5 shadow transition">
+                            <span>⚙️</span> Regia Cassa &amp; Quote
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 5 Box Premi Live con Importi in Euro e Vincitori -->
+                <div id="live-prizes-bar" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    <!-- Popolato dinamicamente -->
+                </div>
+            </div>
+        </section>
+
+        <!-- BANNER ULTIMA VINCITA ASSEGNATA (PERSISTENTE E BEN VISIBILE SU TUTTI I DISPOSITIVI) -->
+        <div id="last-win-announcement-bar" class="hidden bg-gradient-to-r from-gold-500 via-gold-300 to-gold-500 text-velvet-950 border-b-2 border-white shadow-lg">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">🏆</span>
+                    <div class="text-xs sm:text-sm font-extrabold leading-snug" id="last-win-announcement-text">
+                        <!-- Popolato dinamicamente -->
+                    </div>
+                </div>
+                <span id="last-win-next-badge" class="px-3 py-1 rounded-full bg-velvet-900 text-gold-300 font-black text-xs uppercase tracking-wider">
+                    Prossimo: TERNO
+                </span>
+            </div>
+        </div>
+
+        <!-- NAVIGAZIONE A SCHEDE -->
+        <div class="bg-velvet-900 border-b border-gold-500/30 px-3 sm:px-6 py-2">
+            <div class="max-w-7xl mx-auto flex gap-1.5 sm:gap-2">
+                <button onclick="setActiveViewTab('game')" id="nav-tab-game" class="flex-1 sm:flex-none sm:px-5 py-2 rounded-xl bg-gold-500 text-velvet-950 font-black text-xs uppercase tracking-wide shadow transition">
+                    🎲 Gioco (<span id="nav-extracted-count">0</span>/90)
+                </button>
+                <button onclick="setActiveViewTab('mycards')" id="nav-tab-mycards" class="lg:hidden flex-1 py-2 rounded-xl bg-velvet-950 text-ivory-100 font-bold text-xs uppercase tracking-wide border border-gold-500/20 transition">
+                    🎟️ Mie Cartelle
+                </button>
+                <button onclick="setActiveViewTab('cassa')" id="nav-tab-cassa" class="flex-1 sm:flex-none sm:px-5 py-2 rounded-xl bg-velvet-950 text-ivory-100 font-bold text-xs uppercase tracking-wide border border-gold-500/20 transition">
+                    💰 Cassa &amp; Partecipanti (<span id="nav-players-count">1</span>)
+                </button>
+                <button onclick="setActiveViewTab('smorfia')" id="nav-tab-smorfia" class="flex-1 sm:flex-none sm:px-5 py-2 rounded-xl bg-velvet-950 text-ivory-100 font-bold text-xs uppercase tracking-wide border border-gold-500/20 transition">
+                    📜 Premi &amp; Smorfia
+                </button>
+            </div>
+        </div>
+
+        <!-- AREA PRINCIPALE -->
+        <main class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-5 flex-1">
+            
+            <!-- VISTA 1: GIOCO (TABELLONE + MIE CARTELLE) -->
+            <div id="view-game" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- COLONNA SINISTRA (5 col su desktop): ESTRAZIONE + TABELLONE 1-90 -->
+                <div id="col-board" class="lg:col-span-5 space-y-5">
+                    
+                    <!-- BOX ULTIMO NUMERO ESTRATTO + SMORFIA + CONTROLLO TOMBOLIERE -->
+                    <div class="bg-gradient-to-br from-velvet-800 to-velvet-950 rounded-3xl p-4 sm:p-5 border-2 border-gold-500/45 shadow-2xl">
+                        <div class="flex items-center gap-4">
+                            <!-- Pallina Numero -->
+                            <div class="relative shrink-0">
+                                <div id="current-ball" class="tombola-ball w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center border-4 border-gold-400">
+                                    <span id="current-number" class="font-serif font-black text-4xl sm:text-5xl text-velvet-900 tracking-tighter">--</span>
+                                </div>
+                                <span id="remaining-badge" class="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-felt-800 text-gold-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-gold-400/50 shadow">
+                                    90 rimasti
+                                </span>
+                            </div>
+
+                            <!-- Smorfia Napoletana -->
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="text-[11px] uppercase tracking-widest text-gold-400 font-bold">📜 Smorfia</span>
+                                    <button onclick="repeatSmorfia()" id="btn-repeat-voice" class="text-xs text-ivory-200 hover:text-gold-300 underline hidden">
+                                        🔊 Riascolta
+                                    </button>
+                                </div>
+                                <h2 id="smorfia-title" class="font-serif text-xl sm:text-2xl font-black text-ivory-50 leading-tight truncate">
+                                    In attesa del banco...
+                                </h2>
+                                <p id="smorfia-desc" class="text-xs text-ivory-200/80 mt-1 line-clamp-2">
+                                    Il Tomboliere sta preparando il panariello.
+                                </p>
+
+                                <!-- Ultimi 5 numeri -->
+                                <div class="mt-3 pt-2 border-t border-gold-500/20 flex items-center gap-1.5 overflow-x-auto">
+                                    <span class="text-[11px] text-ivory-200/60 shrink-0">Ultimi:</span>
+                                    <div id="last-five-container" class="flex items-center gap-1.5">
+                                        <span class="text-[11px] italic text-ivory-200/40">--</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PULSANTI DI CONTROLLO ESCLUSIVI DEL TOMBOLIERE -->
+                        <div id="host-draw-controls" class="hidden mt-4 pt-4 border-t border-gold-500/25 space-y-2.5">
+                            <button onclick="hostDrawNumber()" id="btn-draw" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-b from-gold-300 via-gold-500 to-gold-600 hover:from-gold-200 hover:to-gold-500 active:scale-95 text-velvet-950 font-black text-base sm:text-lg uppercase tracking-wider shadow-[0_5px_0_#785904,0_10px_20px_rgba(0,0,0,0.45)] transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                <span>🧺</span>
+                                <span id="btn-draw-text">Estrai Numero</span>
+                            </button>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="hostUndoLastDraw()" id="btn-undo-draw" class="py-2 px-3 rounded-xl bg-velvet-900 hover:bg-velvet-700 text-ivory-200 text-xs font-bold border border-gold-500/25 transition flex items-center justify-center gap-1">
+                                    <span>↩️</span> Annulla Ultimo
+                                </button>
+                                <button onclick="confirmHostNewRound()" class="py-2 px-3 rounded-xl bg-felt-800 hover:bg-felt-700 text-gold-300 text-xs font-bold border border-gold-500/30 transition flex items-center justify-center gap-1">
+                                    <span>🔄</span> Nuova Partita
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TABELLONE UFFICIALE 1 - 90 -->
+                    <div class="bg-ivory-100 text-velvet-950 rounded-3xl p-3 sm:p-4 border-4 border-gold-500 shadow-2xl">
+                        <div class="flex items-center justify-between mb-3 pb-1.5 border-b-2 border-velvet-900/15">
+                            <div>
+                                <h3 class="font-serif text-lg sm:text-xl font-black text-velvet-900 leading-none">Tabellone (1 - 90)</h3>
+                                <p id="board-plays-subtitle" class="text-[11px] font-bold text-felt-800 mt-0.5 hidden">
+                                    👑 Banco attivo: concorre automaticamente con 6 cartelle
+                                </p>
+                            </div>
+                            <span id="extracted-counter" class="text-xs font-black bg-velvet-900 text-gold-300 px-2.5 py-1 rounded-full">
+                                0 / 90
+                            </span>
+                        </div>
+
+                        <div id="tabellone-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5">
+                            <!-- 6 Sotto-cartelle generate via JS -->
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- COLONNA DESTRA (7 col su desktop): LE MIE CARTELLE + RIEPILOGO RAPIDO TAVOLO -->
+                <div id="col-right" class="lg:col-span-7 space-y-5">
+
+                    <!-- SEZIONE LE MIE CARTELLE -->
+                    <div id="section-my-cards" class="space-y-4">
+                        <!-- Barra Controlli Cartelle Giocatore -->
+                        <div class="bg-gradient-to-br from-felt-800 to-felt-950 rounded-3xl p-4 border-2 border-gold-500/40 shadow-xl space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <h3 class="font-serif text-xl sm:text-2xl font-black text-gold-300 flex items-center gap-2">
+                                        <span>🎟️</span> Le Tue Cartelle
+                                    </h3>
+                                    <p id="my-due-breakdown" class="text-xs text-ivory-200/85 mt-0.5">
+                                        Quota da versare al banco: <strong id="my-due-amount" class="text-gold-300">€ 0,00</strong>
+                                    </p>
+                                </div>
+
+                                <!-- Modifica numero cartelle (prima che la partita inizi) -->
+                                <div class="flex items-center gap-2 bg-velvet-950/60 p-1.5 rounded-2xl border border-gold-500/30">
+                                    <label for="in-game-card-count" id="in-game-card-label" class="text-xs font-bold text-gold-300 pl-2">Cartelle:</label>
+                                    <select id="in-game-card-count" onchange="changeMyCardCount(parseInt(this.value))" class="bg-velvet-900 text-ivory-50 font-bold text-xs sm:text-sm rounded-xl px-2.5 py-1.5 border border-gold-500/40 focus:outline-none">
+                                        <option value="0">0 (Solo Tabellone / Spettatore)</option>
+                                        <option value="1">1 Cartella</option>
+                                        <option value="2">2 Cartelle</option>
+                                        <option value="3">3 Cartelle</option>
+                                        <option value="4">4 Cartelle</option>
+                                        <option value="5">5 Cartelle</option>
+                                        <option value="6">6 Cartelle</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Segnaposti e Segnatura Automatica -->
+                            <div class="pt-2.5 border-t border-gold-500/20 flex flex-wrap items-center justify-between gap-3">
+                                <!-- Scelta Segnaposto -->
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-xs font-bold text-ivory-200/80 mr-1">Segnaposto:</span>
+                                    <button onclick="setToken('bean')" data-token="bean" class="token-btn px-2.5 py-1 rounded-xl bg-gold-500 text-velvet-950 font-bold text-xs border border-gold-300 shadow">
+                                        🫘 Fagioli
+                                    </button>
+                                    <button onclick="setToken('mandarin')" data-token="mandarin" class="token-btn px-2.5 py-1 rounded-xl bg-velvet-950/70 text-ivory-100 hover:bg-velvet-900 font-bold text-xs border border-gold-500/30">
+                                        🍊 Mandarino
+                                    </button>
+                                    <button onclick="setToken('coin')" data-token="coin" class="token-btn px-2.5 py-1 rounded-xl bg-velvet-950/70 text-ivory-100 hover:bg-velvet-900 font-bold text-xs border border-gold-500/30">
+                                        🪙 Monete
+                                    </button>
+                                    <button onclick="setToken('star')" data-token="star" class="token-btn px-2.5 py-1 rounded-xl bg-velvet-950/70 text-ivory-100 hover:bg-velvet-900 font-bold text-xs border border-gold-500/30">
+                                        ⭐ Stellina
+                                    </button>
+                                </div>
+
+                                <!-- Toggle Segnatura Automatica -->
+                                <label class="flex items-center gap-2 bg-velvet-950/60 px-3 py-1.5 rounded-xl border border-gold-500/30 cursor-pointer">
+                                    <input type="checkbox" id="auto-mark-toggle" checked onchange="toggleAutoMark(this.checked)" class="w-4 h-4 accent-gold-500 rounded">
+                                    <span class="text-xs font-bold text-gold-300">Segna in automatico</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Griglia Cartelle del Giocatore -->
+                        <div id="player-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Cartelle generate via JS -->
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- VISTA 2: CASSA, PARTECIPANTI E BILANCIO FINALE -->
+            <div id="view-cassa" class="hidden space-y-5">
+                <div class="bg-velvet-950/90 rounded-3xl p-4 sm:p-6 border-2 border-gold-500/35 shadow-xl">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-gold-500/20">
+                        <div>
+                            <h3 class="font-serif text-xl sm:text-2xl font-black text-gold-300 flex items-center gap-2">
+                                <span>💰</span> Registro Cassa, Partecipanti &amp; Bilancio Vincite
+                            </h3>
+                            <p class="text-xs text-ivory-200/75 mt-0.5">
+                                Calcolo automatico delle quote versate, dei premi vinti e del saldo netto finale da regolare di persona.
+                            </p>
+                        </div>
+                        <button id="btn-open-cassa-host" onclick="openHostSettingsModal()" class="hidden px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-velvet-950 text-xs font-black shadow">
+                            ⚙️ Modifica Prezzo &amp; Percentuali
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-gold-500/25 text-[11px] uppercase tracking-wider text-gold-300/85">
+                                    <th class="py-2.5 px-2">Partecipante</th>
+                                    <th class="py-2.5 px-2 text-center">Cartelle</th>
+                                    <th class="py-2.5 px-2 text-right">Quota Versata</th>
+                                    <th class="py-2.5 px-2 text-right">Premi Vinti</th>
+                                    <th class="py-2.5 px-2 text-right">Bilancio Netto</th>
+                                    <th class="py-2.5 px-2 text-right">Stato Cassa / Azioni</th>
+                                </tr>
+                            </thead>
+                            <tbody id="players-table-body" class="divide-y divide-gold-500/10 text-xs sm:text-sm">
+                                <!-- Popolato live da Firebase -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISTA 3: DETTAGLIO PREMI & SMORFIA NAPOLETANA -->
+            <div id="view-smorfia" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Storico Premi Vinti -->
+                <div class="lg:col-span-5 bg-velvet-950/90 rounded-3xl p-4 sm:p-5 border-2 border-gold-500/35 shadow-xl space-y-3">
+                    <h3 class="font-serif text-xl font-black text-gold-300 flex items-center gap-2">
+                        <span>🏆</span> Albo d'Oro della Partita
+                    </h3>
+                    <p class="text-xs text-ivory-200/75">Riepilogo dettagliato dei premi assegnati e delle eventuali divisioni ex-aequo:</p>
+                    <div id="detailed-prizes-list" class="space-y-2.5">
+                        <!-- Popolato via JS -->
+                    </div>
+                </div>
+
+                <!-- Enciclopedia Smorfia 1-90 -->
+                <div class="lg:col-span-7 bg-felt-950/90 rounded-3xl p-4 sm:p-5 border-2 border-gold-500/35 shadow-xl space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-serif text-xl font-black text-gold-300">📜 La Smorfia Napoletana (1 - 90)</h3>
+                        <input type="text" id="smorfia-search" oninput="renderSmorfiaEncyclopedia()" placeholder="Cerca numero o parola..." class="px-3 py-1.5 rounded-xl bg-felt-900 border border-gold-500/35 text-xs text-ivory-50 focus:outline-none focus:border-gold-300">
+                    </div>
+                    <div id="smorfia-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[60vh] overflow-y-auto pr-1">
+                        <!-- Popolato via JS -->
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         MODALE CELEBRATIVO SINCRONIZZATO SU TUTTI GLI SCHERMI (VINCITA / FINE PARTITA)
+         ===================================================================== -->
+    <div id="celebration-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-gradient-to-br from-velvet-800 via-velvet-900 to-velvet-950 border-4 border-gold-400 rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl animate-pop-in text-ivory-50 text-center">
+            <div id="cel-icon" class="text-5xl sm:text-6xl mb-2">🏆</div>
+            <span id="cel-badge" class="inline-block px-3 py-1 rounded-full bg-gold-500/25 border border-gold-400/50 text-gold-300 text-xs font-black uppercase tracking-widest mb-2">
+                Premio Assegnato!
+            </span>
+            <h3 id="cel-title" class="font-serif text-3xl sm:text-4xl font-black text-gold-300 leading-tight">
+                AMBO!
+            </h3>
+            <p id="cel-winners" class="text-lg sm:text-xl font-extrabold text-ivory-50 mt-2">
+                Vinto da Nonna Maria
+            </p>
+            <p id="cel-detail" class="text-xs sm:text-sm text-ivory-200/85 mt-1">
+                Quota vinta: € 2,00
+            </p>
+
+            <div id="cel-next-box" class="mt-4 p-3.5 rounded-2xl bg-felt-900/90 border border-emerald-400/40">
+                <span class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold block">Si prosegue subito per:</span>
+                <strong id="cel-next-prize" class="font-serif text-xl font-black text-ivory-50">TERNO</strong>
+            </div>
+
+            <!-- Podio finale visibile solo a Tombola vinta -->
+            <div id="cel-final-summary" class="hidden mt-4 text-left bg-velvet-950/90 rounded-2xl p-3.5 border border-gold-500/35 max-h-48 overflow-y-auto space-y-1.5 text-xs">
+                <!-- Riepilogo vincitori -->
+            </div>
+
+            <button onclick="closeCelebrationModal()" class="mt-5 w-full py-3.5 px-6 rounded-2xl bg-gradient-to-b from-gold-300 via-gold-500 to-gold-600 hover:from-gold-200 hover:to-gold-500 text-velvet-950 font-black text-sm sm:text-base uppercase tracking-wider shadow-lg cursor-pointer">
+                Continua a Giocare
+            </button>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODALE INVITO & QR CODE STANZA
+         ===================================================================== -->
+    <div id="invite-qr-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-velvet-900 border-2 border-gold-500 rounded-3xl max-w-md w-full p-6 shadow-2xl text-ivory-50 text-center">
+            <div class="flex items-center justify-between pb-2 border-b border-gold-500/25 mb-4">
+                <h3 class="font-serif text-xl font-black text-gold-300">📲 Invita i Parenti al Tavolo</h3>
+                <button onclick="closeInviteQrModal()" class="w-8 h-8 rounded-full bg-velvet-950 text-ivory-200 hover:text-gold-300 font-bold">✕</button>
+            </div>
+            <p class="text-xs text-ivory-200/80 mb-3">
+                Inquadra il QR Code con la fotocamera del telefono oppure condividi il Codice Stanza:
+            </p>
+            <div class="bg-white p-3 rounded-2xl inline-block shadow-lg mb-3">
+                <img id="qr-code-img" src="" alt="QR Code Stanza" class="w-44 h-44 mx-auto">
+            </div>
+            <div class="bg-velvet-950 py-2.5 px-4 rounded-2xl border border-gold-500/40 mb-4">
+                <span class="text-[11px] uppercase text-ivory-200/60 block">Codice Stanza</span>
+                <span id="qr-room-code-text" class="font-black text-2xl tracking-widest text-gold-300">------</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="copyRoomLink()" class="py-3 px-4 rounded-xl bg-gold-500 hover:bg-gold-400 text-velvet-950 font-black text-xs uppercase">
+                    📋 Copia Link
+                </button>
+                <button onclick="shareWhatsApp()" class="py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-felt-950 font-black text-xs uppercase">
+                    💬 Invia WhatsApp
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODALE REGIA TOMBOLIERE: CASSA, PERCENTUALI PREMI E GESTIONE GIOCATORI
+         ===================================================================== -->
+    <div id="host-settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-velvet-900 border-2 border-gold-500 rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl text-ivory-50 my-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-gold-500/25 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">⚙️</span>
+                    <h3 class="font-serif text-xl sm:text-2xl font-black text-gold-300">Regia del Tomboliere</h3>
+                </div>
+                <button onclick="closeHostSettingsModal()" class="w-8 h-8 rounded-full bg-velvet-950 text-ivory-200 hover:text-gold-300 font-bold">✕</button>
+            </div>
+
+            <div class="space-y-5 max-h-[75vh] overflow-y-auto pr-1">
+                
+                <!-- 1. Costo Cartella e Partecipazione Tabellone -->
+                <div class="bg-velvet-950/70 p-4 rounded-2xl border border-gold-500/25 space-y-3">
+                    <h4 class="text-xs font-black uppercase tracking-wider text-gold-400">1. Impostazioni Cassa &amp; Tabellone</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                        <div>
+                            <label for="modal-card-price" class="block text-xs font-bold text-ivory-200 mb-1">Costo singola cartella (€)</label>
+                            <input type="number" id="modal-card-price" step="0.50" min="0" max="500" oninput="updatePctPreview()" class="w-full px-3.5 py-2 rounded-xl bg-velvet-900 border border-gold-500/50 text-gold-300 font-black text-lg">
+                        </div>
+                        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-velvet-900/90 border border-gold-500/40 cursor-pointer">
+                            <input type="checkbox" id="modal-board-plays" onchange="updatePctPreview()" class="w-4 h-4 mt-0.5 accent-gold-500">
+                            <span class="text-xs text-ivory-100 leading-snug">
+                                <strong class="text-gold-300">Il Tomboliere gioca con il Tabellone (6 cartelle)</strong><br>
+                                Aggiunge automaticamente 6 cartelle del Banco al montepremi e concorre automaticamente ai premi.
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 2. Ripartizione Percentuale Premi -->
+                <div class="bg-velvet-950/70 p-4 rounded-2xl border border-gold-500/25 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-black uppercase tracking-wider text-gold-400">2. Ripartizione Montepremi (%)</h4>
+                        <span id="pct-sum-badge" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Totale: 100%</span>
+                    </div>
+
+                    <div class="grid grid-cols-5 gap-2 text-center">
+                        <div>
+                            <label class="block text-[11px] font-bold text-ivory-200 mb-1">Ambo</label>
+                            <input type="number" id="pct-ambo" min="0" max="100" oninput="updatePctPreview()" class="w-full px-2 py-2 rounded-xl bg-velvet-900 border border-gold-500/40 text-center font-bold text-sm">
+                            <span id="prev-eur-ambo" class="block text-[11px] text-gold-300 font-bold mt-1">€ 0,00</span>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-ivory-200 mb-1">Terno</label>
+                            <input type="number" id="pct-terno" min="0" max="100" oninput="updatePctPreview()" class="w-full px-2 py-2 rounded-xl bg-velvet-900 border border-gold-500/40 text-center font-bold text-sm">
+                            <span id="prev-eur-terno" class="block text-[11px] text-gold-300 font-bold mt-1">€ 0,00</span>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-ivory-200 mb-1">Quaterna</label>
+                            <input type="number" id="pct-quaterna" min="0" max="100" oninput="updatePctPreview()" class="w-full px-2 py-2 rounded-xl bg-velvet-900 border border-gold-500/40 text-center font-bold text-sm">
+                            <span id="prev-eur-quaterna" class="block text-[11px] text-gold-300 font-bold mt-1">€ 0,00</span>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-ivory-200 mb-1">Cinquina</label>
+                            <input type="number" id="pct-cinquina" min="0" max="100" oninput="updatePctPreview()" class="w-full px-2 py-2 rounded-xl bg-velvet-900 border border-gold-500/40 text-center font-bold text-sm">
+                            <span id="prev-eur-cinquina" class="block text-[11px] text-gold-300 font-bold mt-1">€ 0,00</span>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-ivory-200 mb-1">Tombola</label>
+                            <input type="number" id="pct-tombola" min="0" max="100" oninput="updatePctPreview()" class="w-full px-2 py-2 rounded-xl bg-velvet-900 border border-gold-500/40 text-center font-bold text-sm">
+                            <span id="prev-eur-tombola" class="block text-[11px] text-gold-300 font-bold mt-1">€ 0,00</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button type="button" onclick="applyPctPreset([10,15,20,25,30])" class="px-2.5 py-1 rounded-lg bg-velvet-800 hover:bg-velvet-700 text-[11px] font-semibold border border-gold-500/25">Preset Classico (10/15/20/25/30)</button>
+                        <button type="button" onclick="applyPctPreset([5,10,15,25,45])" class="px-2.5 py-1 rounded-lg bg-velvet-800 hover:bg-velvet-700 text-[11px] font-semibold border border-gold-500/25">Tombola Ricca (5/10/15/25/45)</button>
+                    </div>
+                </div>
+
+                <!-- 3. Correzione Manuale Premi (se necessario) -->
+                <div class="bg-velvet-950/70 p-4 rounded-2xl border border-gold-500/25 space-y-2.5">
+                    <h4 class="text-xs font-black uppercase tracking-wider text-gold-400">3. Correzione Manuale Premi</h4>
+                    <p class="text-xs text-ivory-200/75">I premi vengono assegnati automaticamente all'estrazione; qui puoi eventualmente annullare o riassegnare un premio:</p>
+                    <div id="modal-manual-prizes" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <!-- Popolato via JS -->
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="flex justify-end gap-3 pt-4 mt-4 border-t border-gold-500/25">
+                <button onclick="closeHostSettingsModal()" class="px-4 py-2.5 rounded-xl bg-velvet-800 hover:bg-velvet-700 text-ivory-200 font-bold text-sm">Annulla</button>
+                <button onclick="saveHostSettings()" class="px-5 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-velvet-950 font-black text-sm shadow-lg">💾 Salva Impostazioni</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODALE GENERICO DI CONFERMA / AVVISO (ZERO ALERT/CONFIRM)
+         ===================================================================== -->
+    <div id="generic-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-velvet-900 border-2 border-gold-500 rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop-in text-ivory-50">
+            <div class="flex items-center gap-3 mb-3">
+                <span id="gmodal-icon" class="text-3xl">🎄</span>
+                <h3 id="gmodal-title" class="font-serif text-2xl font-bold text-gold-300">Titolo</h3>
+            </div>
+            <p id="gmodal-body" class="text-sm sm:text-base text-ivory-100/90 mb-5 leading-relaxed">
+                Messaggio
+            </p>
+            <div id="gmodal-input-box" class="mb-5 hidden">
+                <label for="gmodal-input" class="block text-xs font-bold text-gold-300 uppercase mb-1">Nome Vincitore:</label>
+                <input type="text" id="gmodal-input" placeholder="Es. Il Tabellone, Nonna..." class="w-full px-3.5 py-2.5 rounded-xl bg-velvet-950 border border-gold-500/50 text-ivory-50 focus:outline-none">
+            </div>
+            <div class="flex justify-end gap-3" id="gmodal-actions"></div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICHE LIVE -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+    <!-- =====================================================================
+         FIREBASE & MOTORE DI GIOCO AUTOMATICO IN TEMPO REALE
+         ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+        import { 
+            getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, 
+            onSnapshot, collection, serverTimestamp 
+        } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+        // Inizializzazione Firebase (Progetto: tombola-famiglia)
+        const firebaseConfig = {
+            apiKey: "AIzaSyB_cdLyhqDUbKFwh7qHfwjAEdr3aQT452c",
+            authDomain: "tombola-famiglia.firebaseapp.com",
+            projectId: "tombola-famiglia",
+            storageBucket: "tombola-famiglia.firebasestorage.app",
+            messagingSenderId: "524155054000",
+            appId: "1:524155054000:web:1128dd89e0450fa4931875"
+        };
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        // Database completo della Smorfia Napoletana (1 - 90)
+        const SMORFIA = {
+            1: { title: "L'Italia", desc: "Il principio, la patria e l'unità." },
+            2: { title: "'A Piccerella", desc: "La bambina, innocenza e gioia." },
+            3: { title: "'A Jatta", desc: "La gatta, astuzia e indipendenza." },
+            4: { title: "'O Puorco", desc: "Il maiale, abbondanza in tavola." },
+            5: { title: "'A Mano", desc: "La mano che dona e aiuta." },
+            6: { title: "Chella ca guarda 'nterra", desc: "La curiosità e il mistero." },
+            7: { title: "'O Vaso", desc: "Il vaso di creta, accoglienza." },
+            8: { title: "'A Maronna", desc: "La Madonna, protezione e grazia." },
+            9: { title: "'A Figliata", desc: "La prole, la famiglia numerosa." },
+            10: { title: "'E Fasule", desc: "I fagioli, i segnaposto della Tombola!" },
+            11: { title: "'E Suricille", desc: "I topolini, agili e furbi." },
+            12: { title: "'E Surdate", desc: "I soldati, coraggio e disciplina." },
+            13: { title: "Sant'Antonio", desc: "Il santo dei miracoli." },
+            14: { title: "'O Mbriaco", desc: "L'ubriaco, allegria del vino in festa." },
+            15: { title: "'O Guaglione", desc: "Il ragazzo giovane pieno di energia." },
+            16: { title: "'O Culo", desc: "La fortuna sfacciata a Tombola!" },
+            17: { title: "'A Disgrazia", desc: "La sfortuna da esorcizzare ridendo." },
+            18: { title: "'O Sanghe", desc: "Il sangue, il legame di parentela." },
+            19: { title: "'A Resata", desc: "La risata contagiosa in famiglia." },
+            20: { title: "'A Festa", desc: "La festa e lo stare insieme." },
+            21: { title: "'A Femmena annura", desc: "La bellezza naturale e sincera." },
+            22: { title: "'O Pazzo", desc: "Il pazzo, imprevedibilità e fantasia." },
+            23: { title: "'O Scemo", desc: "Lo scemo del villaggio, simpatia." },
+            24: { title: "'E Gguardie", desc: "Le guardie, ordine e vigilanza." },
+            25: { title: "Natale", desc: "Il Santo Natale, il cuore delle feste!" },
+            26: { title: "Nanninella", desc: "Sant'Anna, protettrice delle mamme." },
+            27: { title: "'O Cantero", desc: "Il vaso da notte, classico della tradizione." },
+            28: { title: "'E Zzizze", desc: "Il seno, nutrimento e maternità." },
+            29: { title: "'O Pate d'e Ccriature", desc: "Il padre dei bambini, forza." },
+            30: { title: "'E Ppalle d'o Tenente", desc: "Coraggio e autorità." },
+            31: { title: "'O Padrone 'e casa", desc: "L'ospitalità del padrone di casa." },
+            32: { title: "'O Capitone", desc: "Il capitone sulla tavola della Vigilia!" },
+            33: { title: "Ll'Anne 'e Cristo", desc: "Gli anni di Cristo, la maturità." },
+            34: { title: "'A Capa", desc: "La testa, intelligenza e buon senso." },
+            35: { title: "Ll'Aucelluzzo", desc: "L'uccellino, libertà e leggerezza." },
+            36: { title: "'E Ccastagnelle", desc: "Le nacchere, musica e balli." },
+            37: { title: "'O Monaco", desc: "Il monaco, saggezza e spiritualità." },
+            38: { title: "'E Mmazzate", desc: "Piccole liti che finiscono in abbracci." },
+            39: { title: "'A Funa n'ganna", desc: "La corda al collo, i debiti di gioco!" },
+            40: { title: "'A Paposcia", desc: "L'ernia, i racconti dei nonni." },
+            41: { title: "'O Curtiello", desc: "Il coltello per tagliare il panettone." },
+            42: { title: "'O Ccafè", desc: "Il caffè napoletano a fine cena." },
+            43: { title: "Onna pereta fore 'o barcone", desc: "La pettegola al balcone." },
+            44: { title: "'E Ccancelle", desc: "Le carceri, chi non fa neanche un ambo." },
+            45: { title: "'O Vino bbuono", desc: "Il vino buono che scalda la tavola." },
+            46: { title: "'E Denare", desc: "I soldi, il montepremi in palio!" },
+            47: { title: "'O Muorto", desc: "Il morto che porta buone notizie." },
+            48: { title: "'O Muorto che parla", desc: "Consigli preziosi dall'alto." },
+            49: { title: "'O Piezzo 'e carne", desc: "Il ragù della domenica." },
+            50: { title: "'O Ppane", desc: "Il pane, bene prezioso sulla tavola." },
+            51: { title: "'O Ciardino", desc: "Il giardino, fioritura e serenità." },
+            52: { title: "'A Mamma", desc: "La mamma, centro di ogni famiglia." },
+            53: { title: "'O Viecchio", desc: "Il vecchio, la saggezza dei nonni." },
+            54: { title: "'O Cappiello", desc: "Il cappello, eleganza e rispetto." },
+            55: { title: "'A Museca", desc: "La musica e i canti delle feste." },
+            56: { title: "'A Caruta", desc: "La caduta senza conseguenze." },
+            57: { title: "'O Scartellato", desc: "Il gobbo, portafortuna per eccellenza!" },
+            58: { title: "'O Paccotto", desc: "Il pacco regalo sotto l'albero." },
+            59: { title: "'E Pile", desc: "I peli, simbolo di vigore." },
+            60: { title: "Se lamenta", desc: "Chi si lamenta che non escono i suoi numeri!" },
+            61: { title: "'O Cacciatore", desc: "Sempre a caccia dell'ultimo numero." },
+            62: { title: "'O Muorto acciso", desc: "Colpo di scena al tavolo da gioco." },
+            63: { title: "'A Sposa", desc: "La sposa, amore e nuovi inizi." },
+            64: { title: "'A Sciammeria", desc: "L'abito elegante delle grandi feste." },
+            65: { title: "'O Chianto", desc: "Il pianto di gioia quando si fa Tombola." },
+            66: { title: "'E Ddoie Zetelle", desc: "Le due zitelle inseparabili." },
+            67: { title: "'O Totaro int'a chitarra", desc: "L'assurdo che fa sorridere tutti." },
+            68: { title: "'A Zuppa cotta", desc: "Il piatto caldo d'inverno." },
+            69: { title: "Sott'e 'ncoppa", desc: "Sottosopra, si ribalta la sorte!" },
+            70: { title: "'O Palazzo", desc: "Il palazzo, stabilità e grandezza." },
+            71: { title: "L'Ommo 'e merda", desc: "Il numero che scatena le risate!" },
+            72: { title: "'A Maraviglia", desc: "Lo stupore davanti alle luci di Natale." },
+            73: { title: "'O Spitale", desc: "Augurio di buona salute per tutti." },
+            74: { title: "'A Grotta", desc: "La grotta del Presepe." },
+            75: { title: "Pulcinella", desc: "Simbolo di Napoli e dell'allegria." },
+            76: { title: "'A Funtana", desc: "La fontana, freschezza e abbondanza." },
+            77: { title: "'E Riavulille", desc: "I diavoletti e le gambe delle donne." },
+            78: { title: "'A Bella figliola", desc: "La bella ragazza, fascino e grazia." },
+            79: { title: "'O Mariuolo", desc: "Chi ruba la Tombola all'ultimo secondo!" },
+            80: { title: "'A Vocca", desc: "La bocca per mangiare struffoli e cantare." },
+            81: { title: "'E Sciure", desc: "I fiori, bellezza e gentilezza." },
+            82: { title: "'A Tavula 'mbandita", desc: "La tavola imbandita delle feste!" },
+            83: { title: "'O Maletiempo", desc: "Maltempo fuori, caldo in famiglia." },
+            84: { title: "'A Cchiesa", desc: "La chiesa, raccoglimento e comunità." },
+            85: { title: "Ll'Aneme d'o Priatorio", desc: "Il ricordo dei nostri cari." },
+            86: { title: "'A Puteca", desc: "La bottega sotto casa." },
+            87: { title: "'E Perucchie", desc: "Piccoli fastidi passeggeri." },
+            88: { title: "'E Casecavalle", desc: "I caciocavalli delle feste." },
+            89: { title: "'A Vecchia", desc: "La vecchia, esperienza e memoria." },
+            90: { title: "'A Paura", desc: "La paura... che qualcun altro faccia Tombola!" }
+        };
+
+        const PRIZE_ORDER = [
+            { id: 'ambo', name: 'Ambo', req: 2 },
+            { id: 'terno', name: 'Terno', req: 3 },
+            { id: 'quaterna', name: 'Quaterna', req: 4 },
+            { id: 'cinquina', name: 'Cinquina', req: 5 },
+            { id: 'tombola', name: 'Tombola', req: 15 }
+        ];
+
+        const TOKENS = {
+            bean: '🫘',
+            mandarin: '🍊',
+            coin: '🪙',
+            star: '⭐'
+        };
+
+        // Stato locale dell'applicazione
+        const appState = {
+            user: null,
+            roomCode: null,
+            roomData: null,
+            playersList: [],
+            myPlayerDoc: null,
+            localCards: [],
+            manualMarks: new Set(),
+            autoMark: true,
+            selectedToken: 'bean',
+            voiceEnabled: true,
+            soundEnabled: true,
+            lastSpokenNumber: null,
+            shownWinIds: new Set(),
+            activeTab: 'game',
+            unsubRoom: null,
+            unsubPlayers: null,
+            audioCtx: null
+        };
+
+        // Anteprime in Lobby
+        window.updateLobbyHostPreview = function() {
+            const price = Math.max(0, parseFloat(document.getElementById('host-card-price')?.value) || 0);
+            const extra = parseInt(document.getElementById('host-player-cards')?.value) || 0;
+            const boardPlays = document.getElementById('host-board-plays')?.checked ?? true;
+            const totalHostCards = (boardPlays ? 6 : 0) + extra;
+            const totalEur = totalHostCards * price;
+            const label = document.getElementById('lobby-host-quota-preview');
+            if (label) {
+                if (boardPlays) {
+                    label.textContent = `Quota Banco: 6 tabellone${extra > 0 ? ` + ${extra} extra` : ''} = ${totalHostCards} cartelle (${formatEuro(totalEur)} nel montepremi)`;
+                } else {
+                    label.textContent = `Tabellone escluso: ${extra} cartelle personali (${formatEuro(totalEur)} nel montepremi)`;
+                }
+            }
+        };
+
+        window.updateLobbyPctBadge = function() {
+            const sum = ['ambo', 'terno', 'quaterna', 'cinquina', 'tombola']
+                .reduce((acc, id) => acc + (Number(document.getElementById(`lobby-pct-${id}`)?.value) || 0), 0);
+            const badge = document.getElementById('lobby-pct-badge');
+            if (!badge) return;
+            badge.textContent = `${sum}%`;
+            badge.className = sum === 100
+                ? 'text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300'
+                : 'text-[10px] font-black px-2 py-0.5 rounded-full bg-red-500/30 text-red-300';
+        };
+
+        // =====================================================================
+        // 1. AUTENTICAZIONE FIREBASE & INIZIALIZZAZIONE
+        // =====================================================================
+        async function initFirebaseAuth() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Errore auth:", err);
+                showToast("Errore di connessione al server.");
+            }
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            appState.user = user;
+            if (user) {
+                document.getElementById('loading-screen').classList.add('hidden');
+                const urlParams = new URLSearchParams(window.location.search);
+                const roomFromUrl = urlParams.get('room');
+                if (roomFromUrl && roomFromUrl.trim().length >= 4) {
+                    document.getElementById('join-code').value = roomFromUrl.trim().toUpperCase();
+                }
+                updateLobbyHostPreview();
+                updateLobbyPctBadge();
+                renderSmorfiaEncyclopedia();
+                document.getElementById('lobby-screen').classList.remove('hidden');
+            }
+        });
+
+        initFirebaseAuth();
+
+        // =====================================================================
+        // 2. CREAZIONE E INGRESSO NELLE STANZE (FIRESTORE)
+        // =====================================================================
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        window.createRoom = async function() {
+            if (!appState.user) return;
+            const hostName = document.getElementById('host-name').value.trim() || 'Tomboliere';
+            const cardPrice = Math.max(0, parseFloat(document.getElementById('host-card-price').value) || 0);
+            const hostCardsCount = parseInt(document.getElementById('host-player-cards').value) || 0;
+            const boardPlays = document.getElementById('host-board-plays').checked;
+
+            const pcts = {
+                ambo: Number(document.getElementById('lobby-pct-ambo').value) || 0,
+                terno: Number(document.getElementById('lobby-pct-terno').value) || 0,
+                quaterna: Number(document.getElementById('lobby-pct-quaterna').value) || 0,
+                cinquina: Number(document.getElementById('lobby-pct-cinquina').value) || 0,
+                tombola: Number(document.getElementById('lobby-pct-tombola').value) || 0
+            };
+            const sumPct = pcts.ambo + pcts.terno + pcts.quaterna + pcts.cinquina + pcts.tombola;
+            if (sumPct !== 100) {
+                showToast(`⚠️ La somma delle percentuali deve fare 100% (ora è ${sumPct}%).`);
+                return;
+            }
+
+            const btn = document.getElementById('btn-create-room');
+            btn.disabled = true;
+            btn.textContent = 'Creazione tavolo...';
+
+            try {
+                const roomCode = generateRoomCode();
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'tombola_rooms', roomCode);
+
+                const initialRoomData = {
+                    roomCode,
+                    hostId: appState.user.uid,
+                    hostName,
+                    cardPrice,
+                    boardPlays,
+                    roundNumber: 1,
+                    extractedNumbers: [],
+                    lastWinEvent: null,
+                    percentages: pcts,
+                    prizes: {
+                        ambo: { won: false, winners: [], roundIndex: null },
+                        terno: { won: false, winners: [], roundIndex: null },
+                        quaterna: { won: false, winners: [], roundIndex: null },
+                        cinquina: { won: false, winners: [], roundIndex: null },
+                        tombola: { won: false, winners: [], roundIndex: null }
+                    },
+                    createdAt: serverTimestamp()
+                };
+
+                await setDoc(roomRef, initialRoomData);
+
+                const cards = generateTombolaSeries(hostCardsCount);
+                const playerRef = doc(db, 'artifacts', appId, 'public', 'data', `tombola_players_${roomCode}`, appState.user.uid);
+                await setDoc(playerRef, {
+                    uid: appState.user.uid,
+                    name: hostName,
+                    isHost: true,
+                    cardsCount: hostCardsCount,
+                    cardsJson: JSON.stringify(cards),
+                    paid: true,
+                    joinedAt: serverTimestamp()
+                });
+
+                enterRoomSession(roomCode);
+            } catch (err) {
+                console.error("Errore creazione stanza:", err);
+                showToast("Impossibile creare la stanza. Riprova.");
+                btn.disabled = false;
+                btn.textContent = '🚀 Apri il Tavolo e Crea Stanza';
+            }
+        };
+
+        window.joinRoom = async function() {
+            if (!appState.user) return;
+            const rawCode = document.getElementById('join-code').value.trim().toUpperCase();
+            const playerName = document.getElementById('join-name').value.trim() || 'Parente';
+            const cardsCount = parseInt(document.getElementById('join-cards-count').value) || 2;
+
+            if (rawCode.length < 4) {
+                showToast("Inserisci un Codice Stanza valido!");
+                return;
+            }
+
+            const btn = document.getElementById('btn-join-room');
+            btn.disabled = true;
+            btn.textContent = 'Accesso al tavolo...';
+
+            try {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'tombola_rooms', rawCode);
+                const roomSnap = await getDoc(roomRef);
+
+                if (!roomSnap.exists()) {
+                    showToast("❌ Stanza non trovata! Controlla il codice.");
+                    btn.disabled = false;
+                    btn.textContent = '🎲 Entra al Tavolo';
+                    return;
+                }
+
+                const playerRef = doc(db, 'artifacts', appId, 'public', 'data', `tombola_players_${rawCode}`, appState.user.uid);
+                const existingPlayer = await getDoc(playerRef);
+
+                if (existingPlayer.exists()) {
+                    await updateDoc(playerRef, { name: playerName });
+                } else {
+                    const cards = generateTombolaSeries(cardsCount);
+                    await setDoc(playerRef, {
+                        uid: appState.user.uid,
+                        name: playerName,
+                        isHost: roomSnap.data().hostId === appState.user.uid,
+                        cardsCount: cardsCount,
+                        cardsJson: JSON.stringify(cards),
+                        paid: false,
+                        joinedAt: serverTimestamp()
+                    });
+                }
+
+                enterRoomSession(rawCode);
+            } catch (err) {
+                console.error("Errore ingresso stanza:", err);
+                showToast("Errore durante l'accesso alla stanza.");
+                btn.disabled = false;
+                btn.textContent = '🎲 Entra al Tavolo';
+            }
+        };
+
+        function enterRoomSession(roomCode) {
+            appState.roomCode = roomCode;
+            appState.lastSpokenNumber = null;
+            appState.shownWinIds.clear();
+
+            try {
+                const newUrl = `${window.location.pathname}?room=${roomCode}`;
+                window.history.replaceState({}, '', newUrl);
+            } catch (e) {}
+
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('header-room-code').textContent = roomCode;
+
+            // Listener in tempo reale sul documento della stanza
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'tombola_rooms', roomCode);
+            appState.unsubRoom = onSnapshot(roomRef, (snap) => {
+                if (!snap.exists()) {
+                    showToast("La stanza è stata chiusa dal Tomboliere.");
+                    leaveRoomCleanup();
+                    return;
+                }
+                const prevRound = appState.roomData ? appState.roomData.roundNumber : null;
+                appState.roomData = snap.data();
+
+                if (prevRound !== null && appState.roomData.roundNumber !== prevRound) {
+                    appState.manualMarks.clear();
+                    appState.lastSpokenNumber = null;
+                    appState.shownWinIds.clear();
+                    closeCelebrationModal();
+                    showToast(`🔄 Nuova Partita #${appState.roomData.roundNumber} iniziata! Nuove cartelle pronte!`);
+                    playShuffleSound();
+                }
+
+                syncUIWithRoomData();
+            }, (err) => {
+                console.error("Errore listener stanza:", err);
+            });
+
+            // Listener in tempo reale su tutti i giocatori nella stanza
+            const playersCol = collection(db, 'artifacts', appId, 'public', 'data', `tombola_players_${roomCode}`);
+            appState.unsubPlayers = onSnapshot(playersCol, (snapshot) => {
+                const list = [];
+                snapshot.forEach(d => list.push(d.data()));
+                list.sort((a, b) => (b.isHost ? 1 : 0) - (a.isHost ? 1 : 0) || a.name.localeCompare(b.name));
+                appState.playersList = list;
+                appState.myPlayerDoc = list.find(p => p.uid === appState.user.uid) || null;
+
+                if (appState.myPlayerDoc && appState.myPlayerDoc.cardsJson) {
+                    try {
+                        appState.localCards = JSON.parse(appState.myPlayerDoc.cardsJson);
+                    } catch (e) {
+                        appState.localCards = [];
+                    }
+                }
+
+                syncUIWithRoomData();
+            }, (err) => {
+                console.error("Errore listener giocatori:", err);
+            });
+        }
+
+        // =====================================================================
+        // 3. SINCRONIZZAZIONE UI, PREMIO CORRENTE E CALCOLO AUTOMATICO CASSA
+        // =====================================================================
+        function getPlayerEffectiveCards(player, room) {
+            const personalCards = Number(player.cardsCount) || 0;
+            const boardCards = (player.isHost && room.boardPlays) ? 6 : 0;
+            return personalCards + boardCards;
+        }
+
+        function getNextUnwonPrize(room) {
+            for (const p of PRIZE_ORDER) {
+                if (!room.prizes?.[p.id]?.won) {
+                    return p;
+                }
+            }
+            return null;
+        }
+
+        function syncUIWithRoomData() {
+            const room = appState.roomData;
+            if (!room) return;
+
+            const isHost = room.hostId === appState.user?.uid;
+
+            // Header ruolo e nome
+            const roleBadge = document.getElementById('header-role-badge');
+            roleBadge.textContent = isHost ? '👑 Tomboliere (Banco)' : '🎟️ Giocatore';
+            roleBadge.className = isHost ? 'font-black text-gold-300' : 'font-bold text-emerald-300';
+            document.getElementById('header-player-name').textContent = appState.myPlayerDoc?.name || (isHost ? room.hostName : 'Giocatore');
+
+            // Controlli Tomboliere
+            document.getElementById('host-toolbar-buttons').classList.toggle('hidden', !isHost);
+            document.getElementById('host-draw-controls').classList.toggle('hidden', !isHost);
+            document.getElementById('btn-open-cassa-host').classList.toggle('hidden', !isHost);
+
+            // Calcolo cassa e montepremi
+            const totalCardsInPlay = appState.playersList.reduce((sum, p) => sum + getPlayerEffectiveCards(p, room), 0);
+            const totalPot = totalCardsInPlay * (Number(room.cardPrice) || 0);
+
+            document.getElementById('live-total-pot').textContent = formatEuro(totalPot);
+            document.getElementById('live-total-cards').textContent = totalCardsInPlay;
+            document.getElementById('live-card-price').textContent = formatEuro(room.cardPrice);
+            document.getElementById('nav-players-count').textContent = appState.playersList.length;
+
+            // Premio attualmente in palio
+            const nextPrize = getNextUnwonPrize(room);
+            const nextLabel = document.getElementById('live-next-prize-label');
+            const drawBtnText = document.getElementById('btn-draw-text');
+            if (nextPrize) {
+                nextLabel.textContent = `${nextPrize.name} (${formatEuro((totalPot * (room.percentages?.[nextPrize.id] || 0)) / 100)})`;
+                if (drawBtnText) drawBtnText.textContent = `Estrai Numero (per ${nextPrize.name})`;
+            } else {
+                nextLabel.textContent = 'PARTITA CONCLUSA (TOMBOLA!)';
+                if (drawBtnText) drawBtnText.textContent = 'Partita Conclusa';
+            }
+
+            // Quota personale dovuta al banco
+            const myPersonalCount = appState.myPlayerDoc ? (Number(appState.myPlayerDoc.cardsCount) || 0) : 0;
+            const myBoardCount = (isHost && room.boardPlays) ? 6 : 0;
+            const myEffectiveCount = myPersonalCount + myBoardCount;
+            const myTotalDue = myEffectiveCount * (Number(room.cardPrice) || 0);
+
+            const breakdownEl = document.getElementById('my-due-breakdown');
+            if (breakdownEl) {
+                if (isHost && room.boardPlays) {
+                    breakdownEl.innerHTML = `Quota Banco: <strong>6 Tabellone</strong>${myPersonalCount > 0 ? ` + <strong>${myPersonalCount} extra</strong>` : ''} = <strong id="my-due-amount" class="text-gold-300">${formatEuro(myTotalDue)}</strong>`;
+                } else {
+                    breakdownEl.innerHTML = `Quota da versare al banco: <strong id="my-due-amount" class="text-gold-300">${formatEuro(myTotalDue)}</strong>`;
+                }
+            }
+
+            const cardLabel = document.getElementById('in-game-card-label');
+            if (cardLabel) cardLabel.textContent = isHost ? 'Cartelle Extra:' : 'Cartelle:';
+
+            const cardSelect = document.getElementById('in-game-card-count');
+            if (cardSelect) {
+                cardSelect.value = String(myPersonalCount);
+                cardSelect.disabled = room.extractedNumbers.length > 0 && !isHost;
+            }
+
+            document.getElementById('board-plays-subtitle').classList.toggle('hidden', !room.boardPlays);
+
+            // Aggiorna Barra Premi e Albo d'Oro
+            renderLivePrizesBar(room, totalPot);
+
+            // Controlla evento vincita sincronizzato per mostrare Banner & Modale Celebrativo su TUTTI gli schermi
+            handleSyncedWinAnnouncement(room, totalPot);
+
+            // Aggiorna Tabellone ed estrazione corrente
+            renderSynchronizedBoard(room);
+
+            // Aggiorna Cartelle del Giocatore
+            renderMyCards(room);
+
+            // Aggiorna Tabella Partecipanti, Cassa & Bilancio Netto
+            renderPlayersTable(room, isHost, totalPot);
+        }
+
+        function handleSyncedWinAnnouncement(room, totalPot) {
+            const winEv = room.lastWinEvent;
+            const bar = document.getElementById('last-win-announcement-bar');
+
+            if (!winEv || !winEv.id) {
+                bar.classList.add('hidden');
+                return;
+            }
+
+            const pct = Number(room.percentages?.[winEv.prizeId]) || 0;
+            const prizeTotalEur = (totalPot * pct) / 100;
+            const winners = winEv.winners || [];
+            const isTie = winners.length > 1;
+            const shareEur = winners.length > 0 ? prizeTotalEur / winners.length : prizeTotalEur;
+            const namesStr = winners.map(w => w.name).join(' & ');
+
+            // Aggiorna banner persistente sotto l'header
+            bar.classList.remove('hidden');
+            document.getElementById('last-win-announcement-text').innerHTML = isTie
+                ? `🎉 EX-AEQUO su <strong>${winEv.prizeName.toUpperCase()}</strong>! Hanno vinto insieme: <strong>${escapeHtml(namesStr)}</strong> (${formatEuro(shareEur)} a testa)`
+                : `🎉 <strong>${winEv.prizeName.toUpperCase()}</strong> vinto da <strong>${escapeHtml(namesStr)}</strong> (${formatEuro(prizeTotalEur)})!`;
+
+            const nextBadge = document.getElementById('last-win-next-badge');
+            if (winEv.nextPrizeName) {
+                nextBadge.textContent = `Prossimo: ${winEv.nextPrizeName.toUpperCase()}`;
+                nextBadge.className = 'px-3 py-1 rounded-full bg-velvet-900 text-gold-300 font-black text-xs uppercase tracking-wider';
+            } else {
+                nextBadge.textContent = '🏁 PARTITA FINITA!';
+                nextBadge.className = 'px-3 py-1 rounded-full bg-emerald-800 text-ivory-50 font-black text-xs uppercase tracking-wider';
+            }
+
+            // Mostra modale celebrativo una sola volta per evento su tutti i dispositivi
+            if (!appState.shownWinIds.has(winEv.id)) {
+                appState.shownWinIds.add(winEv.id);
+                const isTombola = winEv.prizeId === 'tombola';
+                playFanfareSound(isTombola);
+                triggerConfetti(isTombola);
+
+                document.getElementById('cel-icon').textContent = isTombola ? '👑' : '🏆';
+                document.getElementById('cel-badge').textContent = isTie ? 'Vincita Ex-Aequo!' : 'Premio Assegnato!';
+                document.getElementById('cel-title').textContent = `${winEv.prizeName.toUpperCase()}!`;
+                document.getElementById('cel-winners').textContent = isTie
+                    ? `Vinto insieme da: ${namesStr}`
+                    : `Vinto da: ${namesStr}`;
+                document.getElementById('cel-detail').textContent = isTie
+                    ? `Premio da ${formatEuro(prizeTotalEur)} diviso in ${winners.length} parti (${formatEuro(shareEur)} ciascuno)`
+                    : `Quota vinta: ${formatEuro(prizeTotalEur)}`;
+
+                const nextBox = document.getElementById('cel-next-box');
+                const finalSummary = document.getElementById('cel-final-summary');
+
+                if (winEv.nextPrizeName) {
+                    nextBox.classList.remove('hidden');
+                    document.getElementById('cel-next-prize').textContent = winEv.nextPrizeName.toUpperCase();
+                    finalSummary.classList.add('hidden');
+                } else {
+                    nextBox.classList.add('hidden');
+                    finalSummary.classList.remove('hidden');
+                    finalSummary.innerHTML = PRIZE_ORDER.map(p => {
+                        const pObj = room.prizes?.[p.id];
+                        const pEur = (totalPot * (room.percentages?.[p.id] || 0)) / 100;
+                        const wNames = (pObj?.winners || []).map(w => w.name).join(', ') || 'Nessuno';
+                        return `<div class="flex justify-between py-1 border-b border-gold-500/20">
+                            <span class="font-bold text-gold-300">${p.name} (${formatEuro(pEur)}):</span>
+                            <span class="font-extrabold text-ivory-50">${escapeHtml(wNames)}</span>
+                        </div>`;
+                    }).join('');
+                }
+
+                // Annuncio vocale in italiano
+                speakCustomText(isTie
+                    ? `Attenzione! Ex-aequo per ${winEv.prizeName}! Hanno vinto ${namesStr}. ${winEv.nextPrizeName ? `Si gioca ora per ${winEv.nextPrizeName}!` : 'Partita conclusa!'}`
+                    : `${winEv.prizeName} vinto da ${namesStr}! ${winEv.nextPrizeName ? `Si gioca ora per ${winEv.nextPrizeName}!` : 'Complimenti per la Tombola!'}`);
+
+                const modal = document.getElementById('celebration-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        window.closeCelebrationModal = function() {
+            const modal = document.getElementById('celebration-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        function renderLivePrizesBar(room, totalPot) {
+            const container = document.getElementById('live-prizes-bar');
+            const detailedList = document.getElementById('detailed-prizes-list');
+            container.innerHTML = '';
+            if (detailedList) detailedList.innerHTML = '';
+
+            const nextPrize = getNextUnwonPrize(room);
+
+            PRIZE_ORDER.forEach(pInfo => {
+                const pct = Number(room.percentages?.[pInfo.id]) || 0;
+                const amountEur = (totalPot * pct) / 100;
+                const prizeState = room.prizes?.[pInfo.id] || { won: false, winners: [] };
+                const winners = prizeState.winners || [];
+                const isCurrentTarget = nextPrize && nextPrize.id === pInfo.id;
+
+                const card = document.createElement('div');
+                if (prizeState.won) {
+                    const splitAmount = winners.length > 1 ? amountEur / winners.length : amountEur;
+                    const namesText = winners.map(w => w.name).join(', ');
+                    card.className = 'p-2 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-velvet-950 border border-ivory-50 shadow-md flex flex-col justify-between';
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-black uppercase tracking-wide">${pInfo.name} (${pct}%)</span>
+                            <span class="text-xs font-black">${formatEuro(amountEur)}</span>
+                        </div>
+                        <div class="text-[11px] font-extrabold truncate mt-0.5 text-velvet-900" title="${escapeHtml(namesText)}">
+                            🏅 ${escapeHtml(namesText)} ${winners.length > 1 ? `(${formatEuro(splitAmount)} cad.)` : ''}
+                        </div>
+                    `;
+                } else if (isCurrentTarget) {
+                    card.className = 'p-2 rounded-xl bg-velvet-800 border-2 border-gold-400 text-ivory-50 flex flex-col justify-between shadow-lg';
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-black text-gold-300 uppercase">🎯 ${pInfo.name} (${pct}%)</span>
+                            <span class="text-xs sm:text-sm font-black text-gold-300">${formatEuro(amountEur)}</span>
+                        </div>
+                        <div class="text-[10px] text-emerald-300 font-extrabold mt-0.5">In palio adesso!</div>
+                    `;
+                } else {
+                    card.className = 'p-2 rounded-xl bg-felt-900/70 border border-gold-500/20 text-ivory-200/75 flex flex-col justify-between';
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold">${pInfo.name} <span class="text-[10px] opacity-70">(${pct}%)</span></span>
+                            <span class="text-xs sm:text-sm font-black text-gold-300/85">${formatEuro(amountEur)}</span>
+                        </div>
+                        <div class="text-[10px] text-ivory-200/50 font-semibold mt-0.5">Successivo</div>
+                    `;
+                }
+                container.appendChild(card);
+
+                // Popola anche Albo d'Oro nella vista Premi & Smorfia
+                if (detailedList) {
+                    const row = document.createElement('div');
+                    row.className = prizeState.won
+                        ? 'p-3 rounded-2xl bg-gold-500/15 border border-gold-400/50 flex items-center justify-between gap-2'
+                        : 'p-3 rounded-2xl bg-velvet-900/60 border border-gold-500/20 flex items-center justify-between gap-2';
+                    const wList = winners.length > 0
+                        ? winners.map(w => `${escapeHtml(w.name)}${w.detail ? ` <span class="text-[11px] opacity-75">(${escapeHtml(w.detail)})</span>` : ''}`).join(' &bull; ')
+                        : '<span class="italic text-ivory-200/50">Non ancora assegnato</span>';
+                    row.innerHTML = `
+                        <div>
+                            <div class="font-serif font-black text-base text-gold-300">${pInfo.name} <span class="text-xs font-sans font-bold text-ivory-200">(${pct}% &bull; ${formatEuro(amountEur)})</span></div>
+                            <div class="text-xs text-ivory-50 mt-0.5">${wList}</div>
+                        </div>
+                        <span class="text-xl">${prizeState.won ? '✅' : '⏳'}</span>
+                    `;
+                    detailedList.appendChild(row);
+                }
+            });
+        }
+
+        function renderSynchronizedBoard(room) {
+            const extracted = room.extractedNumbers || [];
+            const extractedSet = new Set(extracted);
+            const lastNum = extracted.length > 0 ? extracted[extracted.length - 1] : null;
+
+            document.getElementById('extracted-counter').textContent = `${extracted.length} / 90`;
+            document.getElementById('nav-extracted-count').textContent = extracted.length;
+            document.getElementById('remaining-badge').textContent = `${90 - extracted.length} rimasti`;
+
+            const numDisplay = document.getElementById('current-number');
+            const ball = document.getElementById('current-ball');
+
+            if (lastNum !== null) {
+                numDisplay.textContent = lastNum;
+                const info = SMORFIA[lastNum];
+                document.getElementById('smorfia-title').textContent = `${lastNum} - ${info.title}`;
+                document.getElementById('smorfia-desc').textContent = info.desc;
+                document.getElementById('btn-repeat-voice').classList.remove('hidden');
+
+                if (appState.lastSpokenNumber !== lastNum) {
+                    appState.lastSpokenNumber = lastNum;
+                    ball.classList.remove('animate-pop-in');
+                    void ball.offsetWidth;
+                    ball.classList.add('animate-pop-in');
+                    playPopSound(640);
+                    speakNumber(lastNum);
+                }
+            } else {
+                numDisplay.textContent = '--';
+                document.getElementById('smorfia-title').textContent = 'In attesa del banco...';
+                document.getElementById('smorfia-desc').textContent = 'Il Tomboliere sta per estrarre il primo numero!';
+                document.getElementById('btn-repeat-voice').classList.add('hidden');
+            }
+
+            // Ultimi 5 numeri
+            const lastFiveBox = document.getElementById('last-five-container');
+            if (extracted.length === 0) {
+                lastFiveBox.innerHTML = '<span class="text-[11px] italic text-ivory-200/40">Nessuno</span>';
+            } else {
+                const recent = extracted.slice(-5).reverse();
+                lastFiveBox.innerHTML = recent.map((n, idx) => `
+                    <span class="${idx === 0 ? 'w-7 h-7 bg-gold-400 text-velvet-950 font-black border border-white' : 'w-6 h-6 bg-velvet-900 text-ivory-100 font-bold border border-gold-500/40'} rounded-full text-xs flex items-center justify-center shrink-0">
+                        ${n}
+                    </span>
+                `).join('');
+            }
+
+            // Griglia 6 sotto-cartelle del tabellone
+            const gridContainer = document.getElementById('tabellone-grid');
+            gridContainer.innerHTML = '';
+            const subCards = [
+                { id: 1, rowStart: 0, colStart: 1 }, { id: 2, rowStart: 0, colStart: 6 },
+                { id: 3, rowStart: 3, colStart: 1 }, { id: 4, rowStart: 3, colStart: 6 },
+                { id: 5, rowStart: 6, colStart: 1 }, { id: 6, rowStart: 6, colStart: 6 }
+            ];
+
+            subCards.forEach(sc => {
+                let subMarkedTotal = 0;
+                for (let r = 0; r < 3; r++) {
+                    for (let c = 0; c < 5; c++) {
+                        const num = (sc.rowStart + r) * 10 + (sc.colStart + c);
+                        if (extractedSet.has(num)) subMarkedTotal++;
+                    }
+                }
+
+                const box = document.createElement('div');
+                box.className = 'bg-ivory-50 rounded-xl p-1.5 border border-velvet-900/20';
+
+                const subHeader = document.createElement('div');
+                subHeader.className = 'flex items-center justify-between text-[10px] font-extrabold text-velvet-900/75 px-1 mb-1';
+                subHeader.innerHTML = `
+                    <span>Cartella Banco #${sc.id}</span>
+                    <span>${subMarkedTotal}/15</span>
+                `;
+                box.appendChild(subHeader);
+
+                const inner = document.createElement('div');
+                inner.className = 'grid grid-cols-5 gap-1';
+
+                for (let r = 0; r < 3; r++) {
+                    for (let c = 0; c < 5; c++) {
+                        const num = (sc.rowStart + r) * 10 + (sc.colStart + c);
+                        const isOut = extractedSet.has(num);
+                        const isLast = num === lastNum;
+
+                        const cell = document.createElement('div');
+                        let cls = 'aspect-square rounded-lg font-extrabold text-xs sm:text-sm flex items-center justify-center select-none ';
+                        if (isLast) {
+                            cls += 'bg-gradient-to-br from-gold-300 to-gold-500 text-velvet-950 ring-2 ring-velvet-800 scale-105 font-black shadow';
+                        } else if (isOut) {
+                            cls += 'bg-velvet-800 text-gold-300 shadow-inner';
+                        } else {
+                            cls += 'bg-ivory-200/75 text-velvet-900/70';
+                        }
+                        cell.className = cls;
+                        cell.textContent = num;
+                        cell.title = `${num} - ${SMORFIA[num].title}`;
+                        inner.appendChild(cell);
+                    }
+                }
+                box.appendChild(inner);
+                gridContainer.appendChild(box);
+            });
+        }
+
+        // =====================================================================
+        // 4. MOTORE DI ESTRAZIONE E ASSEGNAZIONE AUTOMATICA PREMI (INCLUSO BANCO & EX-AEQUO)
+        // =====================================================================
+        function evaluateAllWinnersForPrize(room, players, extractedSet, targetPrize) {
+            const winnersMap = new Map();
+
+            // 1. Controlla le 6 cartelle del Tabellone se il Tomboliere gioca con il Banco
+            if (room.boardPlays) {
+                const subCards = [
+                    { id: 1, rowStart: 0, colStart: 1 }, { id: 2, rowStart: 0, colStart: 6 },
+                    { id: 3, rowStart: 3, colStart: 1 }, { id: 4, rowStart: 3, colStart: 6 },
+                    { id: 5, rowStart: 6, colStart: 1 }, { id: 6, rowStart: 6, colStart: 6 }
+                ];
+
+                for (const sc of subCards) {
+                    let subTotal = 0;
+                    let maxRow = 0;
+                    for (let r = 0; r < 3; r++) {
+                        let rowCount = 0;
+                        for (let c = 0; c < 5; c++) {
+                            const num = (sc.rowStart + r) * 10 + (sc.colStart + c);
+                            if (extractedSet.has(num)) {
+                                subTotal++;
+                                rowCount++;
+                            }
+                        }
+                        if (rowCount > maxRow) maxRow = rowCount;
+                    }
+
+                    const wonOnBoard = targetPrize.id === 'tombola' ? (subTotal === 15) : (maxRow >= targetPrize.req);
+                    if (wonOnBoard && !winnersMap.has('board_bank')) {
+                        winnersMap.set('board_bank', {
+                            uid: 'board_bank',
+                            ownerUid: room.hostId,
+                            name: `${room.hostName} (Tabellone)`,
+                            detail: `Cartella Banco #${sc.id}`
+                        });
+                    }
+                }
+            }
+
+            // 2. Controlla tutte le cartelle personali di ogni giocatore collegato
+            for (const p of players) {
+                let pCards = [];
+                try {
+                    pCards = p.cardsJson ? JSON.parse(p.cardsJson) : [];
+                } catch (e) {
+                    pCards = [];
+                }
+
+                for (const card of pCards) {
+                    let cardTotal = 0;
+                    let maxRow = 0;
+                    for (let r = 0; r < 3; r++) {
+                        let rowCount = 0;
+                        for (let c = 0; c < 9; c++) {
+                            const val = card.grid[r][c];
+                            if (val !== null && extractedSet.has(val)) {
+                                cardTotal++;
+                                rowCount++;
+                            }
+                        }
+                        if (rowCount > maxRow) maxRow = rowCount;
+                    }
+
+                    const wonOnCard = targetPrize.id === 'tombola' ? (cardTotal === 15) : (maxRow >= targetPrize.req);
+                    if (wonOnCard && !winnersMap.has(p.uid)) {
+                        winnersMap.set(p.uid, {
+                            uid: p.uid,
+                            ownerUid: p.uid,
+                            name: p.name,
+                            detail: `Cartella #${card.id}`
+                        });
+                    }
+                }
+            }
+
+            return Array.from(winnersMap.values());
+        }
+
+        window.hostDrawNumber = async function() {
+            const room = appState.roomData;
+            if (!room || room.hostId !== appState.user?.uid) return;
+
+            if (room.prizes?.tombola?.won) {
+                showToast("🏁 La Tombola è già stata vinta! Avvia una Nuova Partita.");
+                return;
+            }
+
+            const extracted = room.extractedNumbers || [];
+            if (extracted.length >= 90) {
+                showToast("Tutti e 90 i numeri sono già stati estratti!");
+                return;
+            }
+
+            const btn = document.getElementById('btn-draw');
+            const ball = document.getElementById('current-ball');
+            btn.disabled = true;
+            ball.classList.add('animate-shake');
+            playShuffleSound();
+
+            const available = [];
+            for (let i = 1; i <= 90; i++) {
+                if (!extracted.includes(i)) available.push(i);
+            }
+            const chosen = available[Math.floor(Math.random() * available.length)];
+
+            setTimeout(async () => {
+                ball.classList.remove('animate-shake');
+                try {
+                    const newExtracted = [...extracted, chosen];
+                    const extractedSet = new Set(newExtracted);
+                    const updates = {
+                        extractedNumbers: newExtracted
+                    };
+
+                    // Verifica automatica del premio attualmente in palio
+                    const currentTarget = getNextUnwonPrize(room);
+                    if (currentTarget) {
+                        const winners = evaluateAllWinnersForPrize(room, appState.playersList, extractedSet, currentTarget);
+                        if (winners.length > 0) {
+                            const updatedPrizes = JSON.parse(JSON.stringify(room.prizes));
+                            updatedPrizes[currentTarget.id] = {
+                                won: true,
+                                winners: winners,
+                                roundIndex: newExtracted.length
+                            };
+
+                            let nextAfter = null;
+                            for (const p of PRIZE_ORDER) {
+                                if (!updatedPrizes[p.id]?.won) {
+                                    nextAfter = p;
+                                    break;
+                                }
+                            }
+
+                            updates.prizes = updatedPrizes;
+                            updates.lastWinEvent = {
+                                id: `${room.roundNumber}_${currentTarget.id}_${Date.now()}`,
+                                prizeId: currentTarget.id,
+                                prizeName: currentTarget.name,
+                                winners: winners,
+                                nextPrizeId: nextAfter ? nextAfter.id : null,
+                                nextPrizeName: nextAfter ? nextAfter.name : null
+                            };
+                        }
+                    }
+
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'tombola_rooms', appState.roomCode);
+                    await updateDoc(roomRef, updates);
+                } catch (err) {
+                    console.error("Errore estrazione:", err);
+                    showToast("Errore di rete durante l'estrazione.");
+                } finally {
+                    btn.disabled = false;
+                }
+            }, 420);
+        };
+
+        window.hostUndoLastDraw = function() {
+            const room = appState.roomData;
+            if (!room || room.hostId !== appState.user?.uid) return;
+            const extracted = room.extractedNumbers || [];
+            if (extracted.length === 0) return;
+
+            const last = extracted[extracted.length - 1];
+            showGenericModal({
+                icon: '↩️',
+                title: `Annullare il numero ${last}?`,
+                body: `Il numero ${last} verrà rimosso dal tabellone per tutti i giocatori (eventuali premi vinti su questo numero verranno rimessi in palio).`,
+                confirmText: 'Sì, Annulla Numero',
+                onConfirm: async () => {
+                    const prevCount = extracted.length;
+                    const updatedPrizes = JSON.parse(JSON.stringify(room.prizes));
+                    let clearedAnyPrize = false;
+
+                    PRIZE_ORDER.forEach(p => {
+                        if (updatedPrizes[p.id]?.roundIndex === prevCount) {
+                            updatedPrizes[p.id] = { won: false, winners: [], roundIndex: null };
+                            clearedAnyPrize = true;
+                        }
+                    });
+
+                    const updates = {
+                        extractedNumbers: extracted.slice(0, -1),
+                        prizes: updatedPrizes
+                    };
+                    if (clearedAnyPrize) {
+                        updates.lastWinEvent = null;
+                    }
+
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'tombola_rooms', appState.roomCode);
+                    await updateDoc(roomRef, updates);
+                    showToast(`Numero ${last} annullato.`);
+                }
+            });
+        };
+
+        window.confirmHostNewRound = function() {
+            const room = appState.roomData;
+            if (!room || room.hostId !== appState.user?.uid) return;
+
+            showGenericModal({
+                icon: '🔄',
+                title: 'Nuova Partita nella Stanza?',
+                body: 'Il tabellone verrà azzerato, i premi rimessi in palio e verranno generate nuove cartelle fresche per tutti i giocatori collegati!',
+                confirmText: 'Avvia Nuova Partita',
+                onConfirm: async () => {
+                    try {
+                        for (const p of appState.playersList) {
+                            const count = Number(p.cardsCount) || 0;
+                            const freshCards = generateTombolaSeries(count);
+                            const pRef = doc(db, 'artifacts', appId, 'public', 'data', `tombola_players_${appState.roomCode}`, p.uid);
+                            await updateDoc(pRef, {
+                                cardsJson: JSON.stringify(freshCards)
+                            });
+                        }
+
+                        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'tombola_rooms', appState.roomCode);
+                        await updateDoc(roomRef, {
+                            roundNumber: (room.roundNumber || 1) + 1,
+                            extractedNumbers: [],
+                            lastWinEvent: null,
+                            prizes: {
+                                ambo: { won: false, winners: [], roundIndex: null },
+                                terno: { won: false, winners: [], roundIndex: null },
+                                quaterna: { won: false, winners: [], roundIndex: null },
+                                cinquina: { won: false, winners: [], roundIndex: null },
+                                tombola: { won: false, winners: [], roundIndex: null }
+                            }
+                        });
+                    } catch (err) {
+                        console.error("Errore nuova partita:", err);
+                        showToast("Errore nell'avvio della nuova partita.");
+                    }
+                }
+            });
+        };
+
+        // =====================================================================
+        // 5. CARTELLE GIOCATORE E SEGNATURA LIVE
+        // =====================================================================
+        function renderMyCards(room) {
+            const container = document.getElementById('player-cards-container');
+            const extractedSet = new Set(room.extractedNumbers || []);
+            const lastNum = room.extractedNumbers?.length > 0 ? room.extractedNumbers[room.extractedNumbers.length - 1] : null;
+            const tokenEmoji = TOKENS[appState.selectedToken] || '🫘';
+
+            if (!appState.localCards || appState.localCards.length === 0) {
+                const isHostWithBoard = room.hostId === appState.user?.uid && room.boardPlays;
+                container.className = 'grid grid-cols-1';
+                container.innerHTML = `
+                    <div class="bg-felt-950/60 border border-gold-500/25 rounded-3xl p-6 text-center text-ivory-200/80">
+                        <p class="text-3xl mb-2">${isHostWithBoard ? '👑' : '👀'}</p>
+                        <p class="font-bold text-ivory-50">
+                            ${isHostWithBoard ? 'Stai giocando con le 6 Cartelle del Tabellone!' : 'Stai seguendo come Spettatore / Solo Banco'}
+                        </p>
+                        <p class="text-xs mt-1">
+                            ${isHostWithBoard 
+                                ? 'Le tue 6 cartelle del Tabellone partecipano automaticamente ad Ambo, Terno, Quaterna, Cinquina e Tombola (6 cartelle conteggiate nel montepremi).' 
+                                : 'Se vuoi giocare anche tu, seleziona da 1 a 6 cartelle nel menu qui sopra prima dell\'estrazione.'}
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.className = appState.localCards.length === 1 
+                ? 'grid grid-cols-1 max-w-xl mx-auto gap-4' 
+                : 'grid grid-cols-1 md:grid-cols-2 gap-4';
+            container.innerHTML = '';
+
+            appState.localCards.forEach(card => {
+                const markedSet = new Set();
+                for (let r = 0; r < 3; r++) {
+                    for (let c = 0; c < 9; c++) {
+                        const val = card.grid[r][c];
+                        if (val !== null) {
+                            const isMarked = appState.autoMark ? extractedSet.has(val) : appState.manualMarks.has(val);
+                            if (isMarked) markedSet.add(val);
+                        }
+                    }
+                }
+
+                const cardEl = document.createElement('div');
+                cardEl.className = 'bg-ivory-100 text-velvet-950 rounded-3xl p-3 sm:p-4 border-4 border-gold-500 shadow-2xl';
+
+                cardEl.innerHTML = `
+                    <div class="flex items-center justify-between mb-2.5 pb-1.5 border-b border-velvet-900/15">
+                        <span class="bg-velvet-900 text-gold-300 font-serif font-bold text-xs px-2.5 py-0.5 rounded-full">
+                            Cartella #${card.id}
+                        </span>
+                        <span class="text-xs font-extrabold text-velvet-800">
+                            Coperti: ${markedSet.size} / 15
+                        </span>
+                    </div>
+                `;
+
+                const gridEl = document.createElement('div');
+                gridEl.className = 'grid grid-cols-9 gap-1 bg-velvet-900/15 p-1.5 rounded-2xl border border-velvet-900/20';
+
+                for (let r = 0; r < 3; r++) {
+                    for (let c = 0; c < 9; c++) {
+                        const val = card.grid[r][c];
+                        const cell = document.createElement('div');
+
+                        if (val === null) {
+                            cell.className = 'cartella-cell rounded-lg bg-velvet-900/10 flex items-center justify-center';
+                            cell.innerHTML = '<span class="text-velvet-900/20 text-[10px]">✦</span>';
+                        } else {
+                            const isMarked = markedSet.has(val);
+                            const isJustExtracted = val === lastNum;
+
+                            cell.onclick = () => {
+                                if (!appState.autoMark) {
+                                    if (appState.manualMarks.has(val)) appState.manualMarks.delete(val);
+                                    else appState.manualMarks.add(val);
+                                    playPopSound(520);
+                                    renderMyCards(room);
+                                }
+                            };
+
+                            cell.className = `cartella-cell relative rounded-lg bg-ivory-50 border-2 ${isJustExtracted ? 'border-emerald-500 ring-2 ring-emerald-400' : (isMarked ? 'border-gold-500 bg-gold-200/30' : 'border-velvet-900/25')} flex items-center justify-center ${!appState.autoMark ? 'cursor-pointer' : ''}`;
+                            cell.innerHTML = `
+                                <span class="font-black text-sm sm:text-lg text-velvet-950 ${isMarked ? 'opacity-35' : ''}">${val}</span>
+                                ${isMarked ? `<span class="token-marker absolute inset-0 flex items-center justify-center text-xl sm:text-2xl pointer-events-none">${tokenEmoji}</span>` : ''}
+                            `;
+                        }
+                        gridEl.appendChild(cell);
+                    }
+                }
+
+                cardEl.appendChild(gridEl);
+                container.appendChild(cardEl);
+            });
+        }
+
+        window.changeMyCardCount = async function(newCount) {
+            if (!appState.user || !appState.roomCode || !appState.roomData) return;
+            const isHost = appState.roomData.hostId === appState.user.uid;
+            if (appState.roomData.extractedNumbers.length > 0 && !isHost) {
+                showToast("La partita è già iniziata! Chiedi al Tomboliere di modificare le cartelle.");
+                return;
+            }
+
+            try {
+                const freshCards = generateTombolaSeries(newCount);
+                const pRef = doc(db, 'artifacts', appId, 'public', 'data', `tombola_players_${appState.roomCode}`, appState.user.uid);
+                await updateDoc(pRef, {
+                    cardsCount: newCount,
+                    cardsJson: JSON.stringify(freshCards)
+                });
+                showToast(`Aggiornato a ${newCount} cartelle!`);
+            } catch (err) {
+                console.error("Errore aggiornamento cartelle:", err);
+            }
+        };
+
+        window.setToken = function(tokenKey) {
+            appState.selectedToken = tokenKey;
+            document.querySelectorAll('.token-btn').forEach(btn => {
+                if (btn.dataset.token === tokenKey) {
+                    btn.className = 'token-btn px-2.5 py-1 rounded-xl bg-gold-500 text-velvet-950 font-bold text-xs border border-gold-300 shadow';
+                } else {
+                    btn.className = 'token-btn px-2.5 py-1 rounded-xl bg-velvet-950/70 text-ivory-100 hover:bg-velvet-900 font-bold text-xs border border-gold-500/30';
+                }
+            });
+            playPopSound(480);
+            if (appState.roomData) renderMyCards(appState.roomData);
+        };
+
+        window.toggleAutoMark = function(checked) {
+            appState.autoMark = checked;
+            if (appState.roomData) renderMyCards(appState.roomData);
+            showToast(checked ? "Segnatura automatica attivata" : "Segnatura manuale attivata");
+        };
+
+        // =====================================================================
+        // 6. TABELLA PARTECIPANTI, REGISTRO CASSA & BILANCIO FINALE
+        // =====================================================================
+        function calculatePlayerWinnings(player, room, totalPot) {
+            let wonTotal = 0;
+            PRIZE_ORDER.forEach(pInfo => {
+                const pObj = room.prizes?.[pInfo.id];
+                if (pObj?.won && pObj.winners?.length > 0) {
+                    const pct = Number(room.percentages?.[pInfo.id]) || 0;
+                    const prizePool = (totalPot * pct) / 100;
+                    const share = prizePool / pObj.winners.length;
+                    pObj.winners.forEach(w => {
+                        if (w.uid === player.uid || (player.isHost && w.uid === 'board_bank')) {
+                            wonTotal += share;
+                        }
+                    });
+                }
+            });
+            return wonTotal;
+        }
+
+        function renderPlayersTable(room, isHost, totalPot) {
+            const tbody = document.getElementById('players-table-body');
+            tbody.innerHTML = '';
+
+            appState.playersList.forEach(p => {
+                const personalCount = Number(p.cardsCount) || 0;
+                const boardCount = (p.isHost && room.boardPlays) ? 6 : 0;
+                const effectiveCount = personalCount + boardCount;
+                const due = effectiveCount * (Number(room.cardPrice) || 0);
+                const won = calculatePlayerWinnings(p, room, totalPot);
+                const net = won - due;
+                const isMe = p.uid === appState.user?.uid;
+
+                const tr = document.createElement('tr');
+                tr.className = p.isHost ? 'bg-velvet-800/45 border-l-4 border-gold-400' : (isMe ? 'bg-gold-500/10' : 'hover:bg-velvet-900/40');
+
+                tr.innerHTML = `
+                    <td class="py-3 px-2 font-bold text-ivory-50">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span>${p.isHost ? '👑' : '👤'}</span>
+                            <span>${escapeHtml(p.name)}</span>
+                            ${p.isHost ? '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-gold-500/25 text-gold-300 border border-gold-400/40">BANCO / TOMBOLIERE</span>' : ''}
+                            ${isMe && !p.isHost ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Tu</span>' : ''}
+                        </div>
+                        ${p.isHost && room.boardPlays ? `<span class="block text-[10px] text-gold-300/80 mt-0.5">6 Tabellone${personalCount > 0 ? ` + ${personalCount} extra` : ''}</span>` : ''}
+                    </td>
+                    <td class="py-3 px-2 text-center font-extrabold text-gold-300">
+                        ${isHost ? `
+                            <div class="inline-flex items-center gap-1 bg-velvet-900 rounded-lg px-1.5 py-0.5 border border-gold-500/30">
+                                <button onclick="hostAdjustPlayerCards('${p.uid}', ${Math.max(0, personalCount - 1)})" class="px-1.5 text-ivory-200 hover:text-gold-300 font-black" title="Riduci cartelle personali">-</button>
+                                <span class="px-1">${effectiveCount}</span>
+                                <button onclick="hostAdjustPlayerCards('${p.uid}', ${Math.min(6, personalCount + 1)})" class="px-1.5 text-ivory-200 hover:text-gold-300 font-black" title="Aggiungi cartella personale">+</button>
+                            </div>
+                        ` : effectiveCount}
+                    </td>
+                    <td class="py-3 px-2 text-right font-bold text-ivory-200">
+                        ${formatEuro(due)}
+                    </td>
+                    <td class="py-3 px-2 text-right font-extrabold text-gold-300">
+                        ${formatEuro(won)}
+                    </td>
+                    <td class="py-3 px-2 text-right font-black ${net > 0 ? 'text-emerald-300' : (net < 0 ? 'text-red-300' : 'text-ivory-200')}">
+                        ${net > 0 ? '+' : ''}${formatEuro(net)}
+                    </td>
+                    <td class="py-3 px-2 text-right">
+                        <div class="inline-flex items-center gap-1.5 justify-end">
+                            ${isHost ? `
+                                <button onclick="hostTogglePlayerPaid('${p.uid}', ${!p.paid})" class="px-2 py-1 rounded-lg text-[11px] font-bold transition ${p.paid ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/40' : 'bg-amber-500/20 text-amber-300 border border-amber-400/40'}">
+                                    ${p.paid ? '✅ Pagato' : '⏳ Da riscuotere'}
+                                </button>
+                                ${!p.isHost ? `
+                                    <button onclick="hostRemovePlayer('${p.uid}', '${escapeHtml(p.name)}')" class="px-2 py-1 rounded-lg bg-red-900/60 hover:bg-red-800 text-ivory-200 text-[11px] font-bold" title="Rimuovi giocatore">✕</button>
+                                ` : ''}
+                            ` : `
+                                <span class="text-[11px] font-semibold ${p.paid ? 'text-emerald-300' : 'text-amber-300/80'}">
+                                    ${p.paid ? '✅ Quota ok' : '⏳ Al banco'}
+                                </span>
+                            `}
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        window.hostAdjustPlayerCards = async function(targetUid, newCount) {
+            if (!appState.roomData || appState.roomData.hostId !== appState.user?.uid) return;
+            try {
+                const freshCards = generateTombolaSeries(newCount);
+                const pRef = doc(db, 'artifacts', appId, 'public', 'data', `tombola_players_${appState.roomCode}`, targetUid);
+                await updateDoc(pRef, {
+                    cardsCount: newCount,
+                    cardsJson: JSON.stringify(freshCards)
+                });
+            } catch (err) {
+                console.error("Errore modifica cartelle giocatore:", err);
+            }
+        };
+
+        window.hostTogglePlayerPaid = async function(targetUid, newPaid) {
+            if (!appState.roomData || appState.roomData.hostId !== appState.user?.uid) return;
+            try {
+                const pRef = doc(db, 'artifacts', appId, 'public', 'data', `tombola_players_${appState.roomCode}`, targetUid);
+                await updateDoc(pRef, { paid: newPaid });
+            } catch (err) {}
+        };
+
+        window.hostRemovePlayer = function(targetUid, playerName) {
+            if (!appState.roomData || appState.roomData.hostId !== appState.user?.uid) return;
+            showGenericModal({
+                icon: '👤',
+                title: `Rimuovere ${playerName}?`,
+                body: `Il giocatore verrà rimosso dal tavolo e le sue cartelle verranno tolte dal calcolo del montepremi.`,
+                confirmText: 'Rimuovi',
+                onConfirm: async () => {
+                    const pRef = doc(db, 'artifacts', appId, 'public', 'data', `tombola_players_${appState.roomCode}`, targetUid);
+                    await deleteDoc(pRef);
+                    showToast(`${playerName} rimosso dal tavolo.`);
+                }
+            });
+        };
+
+        // =====================================================================
+        // 7. MODALE REGIA TOMBOLIERE (CASSA, PERCENTUALI, CORREZIONE PREMI)
+        // =====================================================================
+        window.openHostSettingsModal = function() {
+            const room = appState.roomData;
+            if (!room || room.hostId !== appState.user?.uid) return;
+
+            document.getElementById('modal-card-price').value = room.cardPrice;
+            document.getElementById('modal-board-plays').checked = !!room.boardPlays;
+
+            document.getElementById('pct-ambo').value = room.percentages?.ambo ?? 10;
+            document.getElementById('pct-terno').value = room.percentages?.terno ?? 15;
+            document.getElementById('pct-quaterna').value = room.percentages?.quaterna ?? 20;
+            document.getElementById('pct-cinquina').value = room.percentages?.cinquina ?? 25;
+            document.getElementById('pct-tombola').value = room.percentages?.tombola ?? 30;
+
+            updatePctPreview();
+            renderManualPrizesControl(room);
+
+            const modal = document.getElementById('host-settings-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeHostSettingsModal = function() {
+            const modal = document.getElementById('host-settings-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.applyPctPreset = function(arr) {
+            document.getElementById('pct-ambo').value = arr[0];
+            document.getElementById('pct-terno').value = arr[1];
+            document.getElementById('pct-quaterna').value = arr[2];
+            document.getElementById('pct-cinquina').value = arr[3];
+            document.getElementById('pct-tombola').value = arr[4];
+            updatePctPreview();
+        };
+
+        window.updatePctPreview = function() {
+            const price = Math.max(0, parseFloat(document.getElementById('modal-card-price').value) || 0);
+            const boardPlays = document.getElementById('modal-board-plays').checked;
+            const totalCards = appState.playersList.reduce((sum, p) => {
+                const personal = Number(p.cardsCount) || 0;
+                const board = (p.isHost && boardPlays) ? 6 : 0;
+                return sum + personal + board;
+            }, 0);
+            const pot = price * totalCards;
+
+            const ids = ['ambo', 'terno', 'quaterna', 'cinquina', 'tombola'];
+            let sum = 0;
+            ids.forEach(id => {
+                const val = Number(document.getElementById(`pct-${id}`).value) || 0;
+                sum += val;
+                document.getElementById(`prev-eur-${id}`).textContent = formatEuro((pot * val) / 100);
+            });
+
+            const badge = document.getElementById('pct-sum-badge');
+            badge.textContent = `Totale: ${sum}%`;
+            badge.className = sum === 100
+                ? 'text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300'
+                : 'text-xs font-black px-2.5 py-0.5 rounded-full bg-red-500/30 text-red-300';
+        };
+
+        function renderManualPrizesControl(room) {
+            const box = document.getElementById('modal-manual-prizes');
+            box.innerHTML = '';
+
+            PRIZE_ORDER.forEach(pInfo => {
+                const pState = room.prizes?.[pInfo.id] || { won: false, winners: [] };
+                const row = document.createElement('div');
+                row.className = 'p-2.5 rounded-xl bg-velvet-900 border border-gold-500/25 flex items-center justify-between gap-2';
+
+                if (pState.won) {
+                    const names = (pState.winners || []).map(w => w.name).join(', ');
+                    row.innerHTML = `
+                        <div class="min-w-0">
+                            <span class="text-xs font-black text-gold-300 block">${pInfo.name} ✅</span>
+                            <span class="text-[11px] text-ivory-200 truncate block">${escapeHtml(names)}</span>
+                        </div>
+                        <button type="button" onclick="hostResetSinglePrize('${pInfo.id}')" class="px-2.5 py-1 rounded-lg bg-red-900/70 hover:bg-red-800 text-ivory-100 text-[11px] font-bold shrink-0">
+                            Annulla
+                        </button>
+                    `;
+                } else {
+                    row.innerHTML = `
+                        <span class="text-xs font-bold text-ivory-100">${pInfo.name}</span>
+                        <button type="button" onclick="hostManualAssignPrize('${pInfo.id}', '${pInfo.name}')" class="px-2.5 py-1 rounded-lg bg-gold-500 hover:bg-gold-400 text-velvet-950 text-[11px] font-black shrink-0">
+                            Assegna
+                        </button>
+                    `;
+                }
+                box.appendChild(row);
+            });
+        }
+
+        window.hostManualAssignPrize = function(prizeId, prizeName) {
+            closeHostSettingsModal();
+            showGenericModal({
+                icon: '🏆',
+                title: `Assegna ${prizeName}`,
+                body: `Inserisci il nome del vincitore:`,
+                showInput: true,
+                confirmText: 'Conferma Vincitore',
+                onConfirm: async (winnerName) => {
+                    const name = winnerName.trim() || `${appState.roomData.hostName} (Tabellone)`;
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'tombola_rooms', appState.roomCode);
+                    const currentDrawIndex = (appState.roomData?.extractedNumbers || []).length;
+                    await updateDoc(roomRef, {
+                        [`prizes.${prizeId}`]: {
+                            won: true,
+                            winners: [{ uid: 'manual_' + Date.now(), name }],
+                            roundIndex: currentDrawIndex
+                        }
+                    });
+                }
+            });
+        };
+
+        window.hostResetSinglePrize = async function(prizeId) {
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'tombola_rooms', appState.roomCode);
+            await updateDoc(roomRef, {
+                [`prizes.${prizeId}`]: { won: false, winners: [], roundIndex: null },
+                lastWinEvent: null
+            });
+            closeHostSettingsModal();
+            showToast("Premio rimesso in palio.");
+        };
+
+        window.saveHostSettings = async function() {
+            const price = Math.max(0, parseFloat(document.getElementById('modal-card-price').value) || 0);
+            const boardPlays = document.getElementById('modal-board-plays').checked;
+
+            const pcts = {
+                ambo: Number(document.getElementById('pct-ambo').value) || 0,
+                terno: Number(document.getElementById('pct-terno').value) || 0,
+                quaterna: Number(document.getElementById('pct-quaterna').value) || 0,
+                cinquina: Number(document.getElementById('pct-cinquina').value) || 0,
+                tombola: Number(document.getElementById('pct-tombola').value) || 0
+            };
+
+            const totalPct = pcts.ambo + pcts.terno + pcts.quaterna + pcts.cinquina + pcts.tombola;
+            if (totalPct !== 100) {
+                showToast(`⚠️ La somma delle percentuali deve fare 100% (ora è ${totalPct}%).`);
+                return;
+            }
+
+            try {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'tombola_rooms', appState.roomCode);
+                await updateDoc(roomRef, {
+                    cardPrice: price,
+                    boardPlays: boardPlays,
+                    percentages: pcts
+                });
+                closeHostSettingsModal();
+                showToast("✅ Impostazioni cassa e premi salvate!");
+            } catch (err) {
+                console.error("Errore salvataggio impostazioni:", err);
+                showToast("Errore nel salvataggio.");
+            }
+        };
+
+        // =====================================================================
+        // 8. ENCICLOPEDIA SMORFIA NAPOLETANA (1 - 90)
+        // =====================================================================
+        window.renderSmorfiaEncyclopedia = function() {
+            const grid = document.getElementById('smorfia-grid');
+            if (!grid) return;
+            const query = (document.getElementById('smorfia-search')?.value || '').trim().toLowerCase();
+            grid.innerHTML = '';
+
+            for (let n = 1; n <= 90; n++) {
+                const item = SMORFIA[n];
+                if (query && !String(n).includes(query) && !item.title.toLowerCase().includes(query) && !item.desc.toLowerCase().includes(query)) {
+                    continue;
+                }
+                const el = document.createElement('div');
+                el.className = 'p-2.5 rounded-2xl bg-felt-900/80 border border-gold-500/20 flex items-center gap-3';
+                el.innerHTML = `
+                    <span class="w-9 h-9 rounded-full bg-gold-500 text-velvet-950 font-serif font-black text-sm flex items-center justify-center shrink-0">${n}</span>
+                    <div class="min-w-0">
+                        <div class="font-bold text-xs sm:text-sm text-gold-300 truncate">${item.title}</div>
+                        <div class="text-[11px] text-ivory-200/75 truncate">${item.desc}</div>
+                    </div>
+                `;
+                grid.appendChild(el);
+            }
+        };
+
+        // =====================================================================
+        // 9. GENERATORE UFFICIALE CARTELLE TOMBOLA ITALIANA (3x9, ZERO DUPLICATI)
+        // =====================================================================
+        function generateTombolaSeries(count) {
+            if (!count || count <= 0) return [];
+            const colPools = [];
+            for (let c = 0; c < 9; c++) {
+                const start = c === 0 ? 1 : c * 10;
+                const end = c === 8 ? 90 : c * 10 + 9;
+                const arr = [];
+                for (let n = start; n <= end; n++) arr.push(n);
+                colPools.push(shuffleArray(arr));
+            }
+
+            let series = null;
+            let attempts = 0;
+            while (!series && attempts < 200) {
+                attempts++;
+                series = tryBuildSixCardSeries(colPools.map(p => [...p]));
+            }
+
+            if (!series) {
+                series = buildFallbackSeries(count);
+            }
+
+            return series.slice(0, count).map((grid, idx) => ({
+                id: idx + 1,
+                grid
+            }));
+        }
+
+        function tryBuildSixCardSeries(pools) {
+            const cards = Array.from({ length: 6 }, () => ({
+                cols: Array.from({ length: 9 }, () => []),
+                count: 0
+            }));
+
+            for (let c = 0; c < 9; c++) {
+                for (let k = 0; k < 6; k++) {
+                    if (pools[c].length === 0) return null;
+                    cards[k].cols[c].push(pools[c].pop());
+                    cards[k].count++;
+                }
+            }
+
+            for (let c = 0; c < 9; c++) {
+                while (pools[c].length > 0) {
+                    const num = pools[c].pop();
+                    const eligible = cards.filter(card => card.count < 15 && card.cols[c].length < 3);
+                    if (eligible.length === 0) return null;
+                    eligible.sort((a, b) => a.count - b.count);
+                    const minC = eligible[0].count;
+                    const best = eligible.filter(card => card.count === minC);
+                    const chosen = best[Math.floor(Math.random() * best.length)];
+                    chosen.cols[c].push(num);
+                    chosen.count++;
+                }
+            }
+
+            const grids = [];
+            for (let k = 0; k < 6; k++) {
+                const sortedCols = cards[k].cols.map(col => col.sort((a, b) => a - b));
+                const g = placeColumnsIntoRows(sortedCols);
+                if (!g) return null;
+                grids.push(g);
+            }
+            return grids;
+        }
+
+        function placeColumnsIntoRows(cardCols) {
+            const grid = Array.from({ length: 3 }, () => Array(9).fill(null));
+            const rowCounts = [0, 0, 0];
+            const colIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8].sort((a, b) => cardCols[b].length - cardCols[a].length);
+
+            for (const c of colIndices) {
+                const nums = cardCols[c];
+                if (nums.length === 3) {
+                    grid[0][c] = nums[0]; grid[1][c] = nums[1]; grid[2][c] = nums[2];
+                    rowCounts[0]++; rowCounts[1]++; rowCounts[2]++;
+                } else if (nums.length === 2) {
+                    const rows = [0, 1, 2].sort((a, b) => rowCounts[a] - rowCounts[b]).slice(0, 2).sort((a, b) => a - b);
+                    if (rowCounts[rows[0]] >= 5 || rowCounts[rows[1]] >= 5) return null;
+                    grid[rows[0]][c] = nums[0]; grid[rows[1]][c] = nums[1];
+                    rowCounts[rows[0]]++; rowCounts[rows[1]]++;
+                } else if (nums.length === 1) {
+                    const avail = [0, 1, 2].filter(r => rowCounts[r] < 5);
+                    if (avail.length === 0) return null;
+                    avail.sort((a, b) => rowCounts[a] - rowCounts[b]);
+                    const minR = rowCounts[avail[0]];
+                    const cands = avail.filter(r => rowCounts[r] === minR);
+                    const chosenR = cands[Math.floor(Math.random() * cands.length)];
+                    grid[chosenR][c] = nums[0];
+                    rowCounts[chosenR]++;
+                }
+            }
+            return (rowCounts[0] === 5 && rowCounts[1] === 5 && rowCounts[2] === 5) ? grid : null;
+        }
+
+        function buildFallbackSeries(count) {
+            const out = [];
+            for (let i = 0; i < count; i++) {
+                let g = null;
+                while (!g) {
+                    const pools = [];
+                    for (let c = 0; c < 9; c++) {
+                        const start = c === 0 ? 1 : c * 10;
+                        const end = c === 8 ? 90 : c * 10 + 9;
+                        const arr = [];
+                        for (let n = start; n <= end; n++) arr.push(n);
+                        pools.push(shuffleArray(arr));
+                    }
+                    const cols = pools.map(p => [p.pop()]);
+                    let rem = 6;
+                    while (rem > 0) {
+                        const c = Math.floor(Math.random() * 9);
+                        if (cols[c].length < 3) { cols[c].push(pools[c].pop()); rem--; }
+                    }
+                    cols.forEach(col => col.sort((a, b) => a - b));
+                    g = placeColumnsIntoRows(cols);
+                }
+                out.push(g);
+            }
+            return out;
+        }
+
+        function shuffleArray(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        // =====================================================================
+        // 10. CONDIVISIONE (LINK, WHATSAPP, QR), AUDIO, VOCE E NAVIGAZIONE
+        // =====================================================================
+        function getShareUrl() {
+            return `${window.location.origin}${window.location.pathname}?room=${appState.roomCode}`;
+        }
+
+        window.copyRoomLink = function() {
+            if (!appState.roomCode) return;
+            const textToCopy = `🎄 Giochiamo a Tombola insieme!\nCodice Stanza: ${appState.roomCode}\nEntra dal tuo telefono qui: ${getShareUrl()}`;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(`📋 Invito copiato! Incollalo nella chat di famiglia (Codice: ${appState.roomCode})`);
+            } catch (e) {
+                showToast(`Codice Stanza: ${appState.roomCode}`);
+            }
+            document.body.removeChild(textarea);
+        };
+
+        window.shareWhatsApp = function() {
+            if (!appState.roomCode) return;
+            const msg = encodeURIComponent(`🎄 Giochiamo a Tombola insieme!\nCodice Stanza: *${appState.roomCode}*\nEntra subito dal tuo telefono: ${getShareUrl()}`);
+            window.open(`https://wa.me/?text=${msg}`, '_blank', 'noopener');
+        };
+
+        window.openInviteQrModal = function() {
+            if (!appState.roomCode) return;
+            const shareUrl = getShareUrl();
+            document.getElementById('qr-room-code-text').textContent = appState.roomCode;
+            document.getElementById('qr-code-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(shareUrl)}`;
+            const modal = document.getElementById('invite-qr-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeInviteQrModal = function() {
+            const modal = document.getElementById('invite-qr-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.setActiveViewTab = function(tab) {
+            appState.activeTab = tab;
+            const viewGame = document.getElementById('view-game');
+            const viewCassa = document.getElementById('view-cassa');
+            const viewSmorfia = document.getElementById('view-smorfia');
+            const colBoard = document.getElementById('col-board');
+            const colRight = document.getElementById('col-right');
+
+            ['game', 'mycards', 'cassa', 'smorfia'].forEach(t => {
+                const btn = document.getElementById(`nav-tab-${t}`);
+                if (!btn) return;
+                const isMobOnly = t === 'mycards' ? 'lg:hidden ' : '';
+                const isFlex = t === 'mycards' ? 'flex-1 ' : 'flex-1 sm:flex-none sm:px-5 ';
+                if (t === tab) {
+                    btn.className = `${isMobOnly}${isFlex}py-2 rounded-xl bg-gold-500 text-velvet-950 font-black text-xs uppercase tracking-wide shadow transition`;
+                } else {
+                    btn.className = `${isMobOnly}${isFlex}py-2 rounded-xl bg-velvet-950 text-ivory-100 font-bold text-xs uppercase tracking-wide border border-gold-500/20 transition`;
+                }
+            });
+
+            if (tab === 'cassa') {
+                viewGame.classList.add('hidden');
+                viewSmorfia.classList.add('hidden');
+                viewCassa.classList.remove('hidden');
+            } else if (tab === 'smorfia') {
+                viewGame.classList.add('hidden');
+                viewCassa.classList.add('hidden');
+                viewSmorfia.classList.remove('hidden');
+            } else {
+                viewCassa.classList.add('hidden');
+                viewSmorfia.classList.add('hidden');
+                viewGame.classList.remove('hidden');
+
+                if (window.innerWidth < 1024) {
+                    colBoard.classList.toggle('hidden', tab === 'mycards');
+                    colRight.classList.toggle('hidden', tab === 'game');
+                } else {
+                    colBoard.classList.remove('hidden');
+                    colRight.classList.remove('hidden');
+                }
+            }
+        };
+
+        window.addEventListener('resize', () => {
+            if (appState.activeTab === 'game' || appState.activeTab === 'mycards') {
+                if (window.innerWidth >= 1024) {
+                    document.getElementById('col-board').classList.remove('hidden');
+                    document.getElementById('col-right').classList.remove('hidden');
+                }
+            }
+        });
+
+        window.confirmLeaveRoom = function() {
+            showGenericModal({
+                icon: '🚪',
+                title: 'Uscire dalla Stanza?',
+                body: 'Tornerai alla schermata iniziale. Potrai rientrare in qualsiasi momento con lo stesso Codice Stanza.',
+                confirmText: 'Esci',
+                onConfirm: leaveRoomCleanup
+            });
+        };
+
+        function leaveRoomCleanup() {
+            if (appState.unsubRoom) appState.unsubRoom();
+            if (appState.unsubPlayers) appState.unsubPlayers();
+            appState.roomCode = null;
+            appState.roomData = null;
+            appState.playersList = [];
+            appState.localCards = [];
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('lobby-screen').classList.remove('hidden');
+            document.getElementById('btn-create-room').disabled = false;
+            document.getElementById('btn-create-room').textContent = '🚀 Apri il Tavolo e Crea Stanza';
+            document.getElementById('btn-join-room').disabled = false;
+            document.getElementById('btn-join-room').textContent = '🎲 Entra al Tavolo';
+        }
+
+        // Audio & Voce
+        function initAudio() {
+            if (!appState.audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) appState.audioCtx = new AudioContext();
+            }
+            if (appState.audioCtx && appState.audioCtx.state === 'suspended') {
+                appState.audioCtx.resume();
+            }
+        }
+
+        function playShuffleSound() {
+            if (!appState.soundEnabled) return;
+            try {
+                initAudio();
+                const ctx = appState.audioCtx;
+                const now = ctx.currentTime;
+                for (let i = 0; i < 6; i++) {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(180 + Math.random() * 140, now + i * 0.06);
+                    osc.frequency.exponentialRampToValueAtTime(80, now + i * 0.06 + 0.04);
+                    gain.gain.setValueAtTime(0.16, now + i * 0.06);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.045);
+                    osc.connect(gain); gain.connect(ctx.destination);
+                    osc.start(now + i * 0.06); osc.stop(now + i * 0.06 + 0.05);
+                }
+            } catch (e) {}
+        }
+
+        function playPopSound(pitch = 560) {
+            if (!appState.soundEnabled) return;
+            try {
+                initAudio();
+                const ctx = appState.audioCtx;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(pitch, now);
+                osc.frequency.exponentialRampToValueAtTime(pitch * 1.35, now + 0.12);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(now); osc.stop(now + 0.24);
+            } catch (e) {}
+        }
+
+        function playFanfareSound(isTombola = false) {
+            if (!appState.soundEnabled) return;
+            try {
+                initAudio();
+                const ctx = appState.audioCtx;
+                const now = ctx.currentTime;
+                const notes = isTombola ? [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50] : [523.25, 659.25, 783.99];
+                notes.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    const start = now + idx * 0.13;
+                    const dur = idx === notes.length - 1 ? 0.5 : 0.15;
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.22, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+                    osc.connect(gain); gain.connect(ctx.destination);
+                    osc.start(start); osc.stop(start + dur + 0.02);
+                });
+            } catch (e) {}
+        }
+
+        function speakNumber(num) {
+            const info = SMORFIA[num];
+            const text = info ? `Numero ${num}... ${info.title}!` : `Numero ${num}`;
+            speakCustomText(text);
+        }
+
+        function speakCustomText(text) {
+            if (!appState.voiceEnabled || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utt = new SpeechSynthesisUtterance(text);
+                utt.lang = 'it-IT';
+                utt.rate = 0.95;
+                const voices = window.speechSynthesis.getVoices();
+                const itVoice = voices.find(v => v.lang.includes('it-IT') || v.lang.includes('it'));
+                if (itVoice) utt.voice = itVoice;
+                window.speechSynthesis.speak(utt);
+            } catch (e) {}
+        }
+
+        window.repeatSmorfia = function() {
+            const extracted = appState.roomData?.extractedNumbers || [];
+            if (extracted.length > 0) speakNumber(extracted[extracted.length - 1]);
+        };
+
+        window.toggleVoice = function() {
+            appState.voiceEnabled = !appState.voiceEnabled;
+            document.getElementById('icon-voice').textContent = appState.voiceEnabled ? '🗣️' : '🔇';
+            document.getElementById('label-voice').textContent = appState.voiceEnabled ? 'Voce ON' : 'Voce OFF';
+            if (!appState.voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+        };
+
+        window.toggleSound = function() {
+            appState.soundEnabled = !appState.soundEnabled;
+            document.getElementById('icon-sound').textContent = appState.soundEnabled ? '🔔' : '🔕';
+            document.getElementById('label-sound').textContent = appState.soundEnabled ? 'Suoni ON' : 'Suoni OFF';
+            if (appState.soundEnabled) playPopSound(600);
+        };
+
+        function triggerConfetti(heavy = false) {
+            if (typeof confetti !== 'function') return;
+            confetti({
+                particleCount: heavy ? 170 : 75,
+                spread: heavy ? 105 : 65,
+                origin: { y: 0.6 },
+                colors: ['#d4af37', '#fde08d', '#a81c2b', '#164232', '#ffffff']
+            });
+        }
+
+        function showGenericModal({ icon = '🎄', title, body, showInput = false, confirmText = 'OK', onConfirm = null }) {
+            const modal = document.getElementById('generic-modal');
+            document.getElementById('gmodal-icon').textContent = icon;
+            document.getElementById('gmodal-title').textContent = title;
+            document.getElementById('gmodal-body').textContent = body;
+
+            const inputBox = document.getElementById('gmodal-input-box');
+            const input = document.getElementById('gmodal-input');
+            input.value = '';
+            inputBox.classList.toggle('hidden', !showInput);
+
+            const actions = document.getElementById('gmodal-actions');
+            actions.innerHTML = '';
+
+            if (onConfirm) {
+                const cancelBtn = document.createElement('button');
+                cancelBtn.className = 'px-4 py-2 rounded-xl bg-velvet-800 hover:bg-velvet-700 text-ivory-200 font-bold text-sm';
+                cancelBtn.textContent = 'Annulla';
+                cancelBtn.onclick = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+                actions.appendChild(cancelBtn);
+            }
+
+            const okBtn = document.createElement('button');
+            okBtn.className = 'px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-velvet-950 font-black text-sm shadow';
+            okBtn.textContent = confirmText;
+            okBtn.onclick = () => {
+                const val = input.value;
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                if (onConfirm) onConfirm(val);
+            };
+            actions.appendChild(okBtn);
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (showInput) setTimeout(() => input.focus(), 100);
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'bg-velvet-950/95 text-gold-300 border border-gold-500/60 px-4 py-2.5 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold animate-pop-in';
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => el.remove(), 300);
+            }, 3400);
+        }
+
+        function formatEuro(val) {
+            const num = Number(val) || 0;
+            return '€ ' + num.toFixed(2).replace('.', ',');
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+    </script>
+</body>
+</html>
