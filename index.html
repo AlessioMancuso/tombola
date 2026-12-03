@@ -176,13 +176,16 @@
                         </div>
                         <h3 class="font-serif text-2xl sm:text-3xl font-black text-gold-300">Crea una Partita</h3>
                         <p class="text-xs sm:text-sm text-ivory-100/80 mt-1 mb-5">
-                            Fai il <strong>Tomboliere</strong>: imposta costo cartella e percentuali, invita tutti e premi <em>Inizia Partita</em> quando siete pronti.
+                            Fai il <strong>Tomboliere</strong>: il Tabellone 1–90 è gratuito di controllo e non vince; se vuoi giocare anche tu, scegli quante cartelle personali acquistare.
                         </p>
 
                         <div class="space-y-3.5">
                             <div>
-                                <label for="host-name" class="block text-xs font-bold uppercase tracking-wider text-gold-300 mb-1">Il tuo nome (Tomboliere)</label>
-                                <input type="text" id="host-name" maxlength="22" placeholder="Es. Zio Marco, Nonno Luigi..." class="w-full px-4 py-2.5 rounded-xl bg-velvet-950/90 border border-gold-500/40 text-ivory-50 font-semibold focus:outline-none focus:border-gold-300">
+                                <label for="host-name" class="block text-xs font-bold uppercase tracking-wider text-gold-300 mb-1">
+                                    Il tuo nome (Tomboliere) <span class="text-red-400">*</span>
+                                </label>
+                                <input type="text" id="host-name" required maxlength="22" oninput="clearFieldError('host-name', 'host-name-error')" placeholder="Es. Zio Marco, Nonno Luigi..." class="w-full px-4 py-2.5 rounded-xl bg-velvet-950/90 border border-gold-500/40 text-ivory-50 font-semibold focus:outline-none focus:border-gold-300 transition-colors">
+                                <p id="host-name-error" class="hidden text-[11px] font-bold text-red-300 mt-1">⚠️ Inserisci obbligatoriamente il tuo nome prima di creare la stanza.</p>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -191,14 +194,15 @@
                                     <input type="number" id="host-card-price" step="0.50" min="0" max="500" value="1.00" oninput="updateLobbyHostPreview()" class="w-full px-4 py-2.5 rounded-xl bg-velvet-950/90 border border-gold-500/40 text-ivory-50 font-bold focus:outline-none focus:border-gold-300">
                                 </div>
                                 <div>
-                                    <label for="host-player-cards" class="block text-xs font-bold uppercase tracking-wider text-gold-300 mb-1">Cartelle Extra Personali</label>
+                                    <label for="host-player-cards" class="block text-xs font-bold uppercase tracking-wider text-gold-300 mb-1">Le tue Cartelle Personali</label>
                                     <select id="host-player-cards" onchange="updateLobbyHostPreview()" class="w-full px-3 py-2.5 rounded-xl bg-velvet-950/90 border border-gold-500/40 text-ivory-50 font-bold focus:outline-none focus:border-gold-300">
-                                        <option value="0" selected>0 (Solo Tabellone)</option>
-                                        <option value="1">1 Cartella Extra</option>
-                                        <option value="2">2 Cartelle Extra</option>
-                                        <option value="3">3 Cartelle Extra</option>
-                                        <option value="4">4 Cartelle Extra</option>
-                                        <option value="6">6 Cartelle Extra</option>
+                                        <option value="0">0 (Solo Banco, non giochi)</option>
+                                        <option value="1">1 Cartella Personale</option>
+                                        <option value="2" selected>2 Cartelle Personali</option>
+                                        <option value="3">3 Cartelle Personali</option>
+                                        <option value="4">4 Cartelle Personali</option>
+                                        <option value="5">5 Cartelle Personali</option>
+                                        <option value="6">6 Cartelle Personali</option>
                                     </select>
                                 </div>
                             </div>
@@ -233,15 +237,12 @@
                                 </div>
                             </div>
 
-                            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-velvet-950/75 border border-gold-500/40 cursor-pointer hover:border-gold-400 transition">
-                                <input type="checkbox" id="host-board-plays" checked onchange="updateLobbyHostPreview()" class="w-4 h-4 mt-0.5 accent-gold-500 rounded">
-                                <div class="text-xs text-ivory-100 leading-snug">
-                                    <strong class="text-gold-300">Il Tomboliere gioca con il Tabellone (6 cartelle nel montepremi)</strong>
-                                    <span id="lobby-host-quota-preview" class="block text-[11px] text-emerald-300 font-bold mt-0.5">
-                                        Quota Banco iniziale: 6 cartelle = € 6,00 nel montepremi
-                                    </span>
-                                </div>
-                            </label>
+                            <div class="p-3 rounded-xl bg-velvet-950/75 border border-gold-500/35 text-xs text-ivory-100 leading-snug">
+                                <span class="text-gold-300 font-bold">ℹ️ Regola Tabellone:</span> le 6 caselle del Tabellone 1–90 non costano e non vincono; concorri ai premi solo con le tue cartelle personali.
+                                <span id="lobby-host-quota-preview" class="block text-[11px] text-emerald-300 font-bold mt-1">
+                                    La tua quota iniziale: 2 cartelle = € 2,00 nel montepremi
+                                </span>
+                            </div>
                         </div>
                     </div>
 
@@ -264,13 +265,19 @@
 
                         <div class="space-y-4">
                             <div>
-                                <label for="join-code" class="block text-xs font-bold uppercase tracking-wider text-gold-300 mb-1">Codice Stanza (6 lettere/numeri)</label>
-                                <input type="text" id="join-code" maxlength="6" placeholder="ES. TOMB26" class="w-full px-4 py-3 rounded-xl bg-felt-950/90 border border-gold-500/50 text-gold-300 font-black text-xl tracking-widest uppercase focus:outline-none focus:border-gold-300">
+                                <label for="join-code" class="block text-xs font-bold uppercase tracking-wider text-gold-300 mb-1">
+                                    Codice Stanza (6 lettere/numeri) <span class="text-red-400">*</span>
+                                </label>
+                                <input type="text" id="join-code" required maxlength="6" oninput="clearFieldError('join-code', 'join-code-error')" placeholder="ES. TOMB26" class="w-full px-4 py-3 rounded-xl bg-felt-950/90 border border-gold-500/50 text-gold-300 font-black text-xl tracking-widest uppercase focus:outline-none focus:border-gold-300 transition-colors">
+                                <p id="join-code-error" class="hidden text-[11px] font-bold text-red-300 mt-1">⚠️ Inserisci un Codice Stanza valido.</p>
                             </div>
 
                             <div>
-                                <label for="join-name" class="block text-xs font-bold uppercase tracking-wider text-gold-300 mb-1">Il tuo Nome</label>
-                                <input type="text" id="join-name" maxlength="22" placeholder="Es. Nonna Maria, Cugina Sara..." class="w-full px-4 py-3 rounded-xl bg-felt-950/90 border border-gold-500/40 text-ivory-50 font-semibold focus:outline-none focus:border-gold-300">
+                                <label for="join-name" class="block text-xs font-bold uppercase tracking-wider text-gold-300 mb-1">
+                                    Il tuo Nome <span class="text-red-400">*</span>
+                                </label>
+                                <input type="text" id="join-name" required maxlength="22" oninput="clearFieldError('join-name', 'join-name-error')" placeholder="Es. Nonna Maria, Cugina Sara..." class="w-full px-4 py-3 rounded-xl bg-felt-950/90 border border-gold-500/40 text-ivory-50 font-semibold focus:outline-none focus:border-gold-300 transition-colors">
+                                <p id="join-name-error" class="hidden text-[11px] font-bold text-red-300 mt-1">⚠️ Inserisci obbligatoriamente il tuo nome per entrare al tavolo.</p>
                             </div>
 
                             <div>
@@ -368,7 +375,7 @@
                         </div>
                         <div class="bg-felt-800/70 px-3 py-1.5 rounded-xl border border-gold-500/20 flex items-center gap-1.5">
                             <span>🎟️</span>
-                            <span class="text-ivory-200/80">Cartelle:</span>
+                            <span class="text-ivory-200/80">Cartelle paganti:</span>
                             <strong id="live-total-cards" class="text-ivory-50 font-bold">0</strong>
                             <span class="text-xs text-gold-300/90">(<span id="live-card-price">€ 1,00</span>/cad.)</span>
                         </div>
@@ -480,7 +487,7 @@
                             <!-- FASE 1: PARTITA NON ANCORA INIZIATA -> BOTTONE INIZIA PARTITA -->
                             <div id="host-pregame-box" class="space-y-2">
                                 <div class="p-3 rounded-2xl bg-felt-900/90 border border-gold-400/40 text-xs text-ivory-100 leading-relaxed">
-                                    ⏳ <strong>Fase di preparazione:</strong> controlla che tutti i giocatori abbiano scelto le cartelle. Una volta premuto <strong>Inizia Partita</strong>, prezzi e cartelle saranno <strong>bloccati</strong>!
+                                    ⏳ <strong>Fase di preparazione:</strong> controlla che tutti (incluso te, se giochi) abbiano scelto le cartelle personali. Una volta premuto <strong>Inizia Partita</strong>, prezzi e cartelle saranno <strong>bloccati</strong>!
                                 </div>
                                 <button onclick="confirmHostStartGame()" id="btn-start-game" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-700 hover:from-emerald-300 hover:to-emerald-600 active:scale-95 text-felt-950 font-black text-base sm:text-lg uppercase tracking-wider shadow-[0_5px_0_#064e3b,0_10px_20px_rgba(0,0,0,0.45)] transition-all flex items-center justify-center gap-2 cursor-pointer">
                                     <span>🚀</span>
@@ -508,13 +515,13 @@
                         </div>
                     </div>
 
-                    <!-- TABELLONE UFFICIALE 1 - 90 -->
+                    <!-- TABELLONE UFFICIALE 1 - 90 (SOLO CONTROLLO NUMERI, NON CONCORRE AI PREMI) -->
                     <div class="bg-ivory-100 text-velvet-950 rounded-3xl p-3 sm:p-4 border-4 border-gold-500 shadow-2xl">
                         <div class="flex items-center justify-between mb-3 pb-1.5 border-b-2 border-velvet-900/15">
                             <div>
                                 <h3 class="font-serif text-lg sm:text-xl font-black text-velvet-900 leading-none">Tabellone (1 - 90)</h3>
-                                <p id="board-plays-subtitle" class="text-[11px] font-bold text-felt-800 mt-0.5 hidden">
-                                    👑 Banco attivo: concorre automaticamente con 6 cartelle
+                                <p class="text-[11px] font-bold text-velvet-800/70 mt-0.5">
+                                    Tabellone di controllo (non costa e non vince)
                                 </p>
                             </div>
                             <span id="extracted-counter" class="text-xs font-black bg-velvet-900 text-gold-300 px-2.5 py-1 rounded-full">
@@ -550,7 +557,7 @@
                                 <div id="in-game-card-selector-box" class="flex items-center gap-2 bg-velvet-950/60 p-1.5 rounded-2xl border border-gold-500/30">
                                     <label for="in-game-card-count" id="in-game-card-label" class="text-xs font-bold text-gold-300 pl-2">Cartelle:</label>
                                     <select id="in-game-card-count" onchange="changeMyCardCount(parseInt(this.value))" class="bg-velvet-900 text-ivory-50 font-bold text-xs sm:text-sm rounded-xl px-2.5 py-1.5 border border-gold-500/40 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed">
-                                        <option value="0">0 (Solo Tabellone / Spettatore)</option>
+                                        <option value="0">0 (Solo Banco / Spettatore)</option>
                                         <option value="1">1 Cartella</option>
                                         <option value="2">2 Cartelle</option>
                                         <option value="3">3 Cartelle</option>
@@ -646,7 +653,7 @@
                         <span>🏆</span> Albo d'Oro della Partita
                     </h3>
                     <p class="text-xs text-ivory-200/75">
-                        Regola ufficiale: Ambo, Terno, Quaterna e Cinquina vengono assegnati su <strong>righe diverse</strong> (una riga già premiata non può vincere un secondo premio di riga).
+                        Regola ufficiale: Ambo, Terno, Quaterna e Cinquina vengono assegnati su <strong>righe diverse</strong> delle cartelle paganti (il Tabellone 1–90 non vince).
                     </p>
                     <div id="detailed-prizes-list" class="space-y-2.5">
                         <!-- Popolato via JS -->
@@ -750,24 +757,21 @@
                 
                 <!-- Avviso blocco a partita iniziata -->
                 <div id="modal-locked-warning" class="hidden p-3.5 rounded-2xl bg-amber-500/20 border border-amber-400/50 text-xs text-amber-200 font-semibold">
-                    🔒 <strong>Partita già iniziata:</strong> il prezzo delle cartelle, la partecipazione del Tabellone e le percentuali dei premi non sono più modificabili per garantire correttezza a tutti i giocatori.
+                    🔒 <strong>Partita già iniziata:</strong> il prezzo delle cartelle e le percentuali dei premi non sono più modificabili per garantire correttezza a tutti i giocatori.
                 </div>
 
-                <!-- 1. Costo Cartella e Partecipazione Tabellone -->
+                <!-- 1. Costo Cartella -->
                 <div class="bg-velvet-950/70 p-4 rounded-2xl border border-gold-500/25 space-y-3">
-                    <h4 class="text-xs font-black uppercase tracking-wider text-gold-400">1. Impostazioni Cassa &amp; Tabellone</h4>
+                    <h4 class="text-xs font-black uppercase tracking-wider text-gold-400">1. Impostazioni Cassa</h4>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                         <div>
                             <label for="modal-card-price" class="block text-xs font-bold text-ivory-200 mb-1">Costo singola cartella (€)</label>
                             <input type="number" id="modal-card-price" step="0.50" min="0" max="500" oninput="updatePctPreview()" class="w-full px-3.5 py-2 rounded-xl bg-velvet-900 border border-gold-500/50 text-gold-300 font-black text-lg disabled:opacity-50">
                         </div>
-                        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-velvet-900/90 border border-gold-500/40 cursor-pointer">
-                            <input type="checkbox" id="modal-board-plays" onchange="updatePctPreview()" class="w-4 h-4 mt-0.5 accent-gold-500 disabled:opacity-50">
-                            <span class="text-xs text-ivory-100 leading-snug">
-                                <strong class="text-gold-300">Il Tomboliere gioca con il Tabellone (6 cartelle)</strong><br>
-                                Aggiunge automaticamente 6 cartelle del Banco al montepremi e concorre ai premi.
-                            </span>
-                        </label>
+                        <div class="p-3 rounded-xl bg-velvet-900/90 border border-gold-500/30 text-xs text-ivory-200 leading-snug">
+                            <strong class="text-gold-300">Tabellone 1–90 gratuito:</strong><br>
+                            Il Tabellone serve solo per segnare le estrazioni (0 €). I premi vanno solo alle cartelle personali acquistate.
+                        </div>
                     </div>
                 </div>
 
@@ -844,7 +848,7 @@
             </p>
             <div id="gmodal-input-box" class="mb-5 hidden">
                 <label for="gmodal-input" class="block text-xs font-bold text-gold-300 uppercase mb-1">Nome Vincitore:</label>
-                <input type="text" id="gmodal-input" placeholder="Es. Il Tabellone, Nonna..." class="w-full px-3.5 py-2.5 rounded-xl bg-velvet-950 border border-gold-500/50 text-ivory-50 focus:outline-none">
+                <input type="text" id="gmodal-input" placeholder="Es. Nonna Maria, Zio Marco..." class="w-full px-3.5 py-2.5 rounded-xl bg-velvet-950 border border-gold-500/50 text-ivory-50 focus:outline-none">
             </div>
             <div class="flex justify-end gap-3" id="gmodal-actions"></div>
         </div>
@@ -1014,19 +1018,41 @@
             return Boolean(room.gameStarted) || ((room.extractedNumbers || []).length > 0);
         }
 
+        // Validazione visiva campi obbligatori
+        window.clearFieldError = function(inputId, errorId) {
+            const inp = document.getElementById(inputId);
+            const err = document.getElementById(errorId);
+            if (inp) {
+                inp.classList.remove('border-red-400', 'ring-2', 'ring-red-400/60');
+            }
+            if (err) {
+                err.classList.add('hidden');
+            }
+        };
+
+        function showFieldError(inputId, errorId) {
+            const inp = document.getElementById(inputId);
+            const err = document.getElementById(errorId);
+            if (inp) {
+                inp.classList.add('border-red-400', 'ring-2', 'ring-red-400/60');
+                inp.focus();
+            }
+            if (err) {
+                err.classList.remove('hidden');
+            }
+        }
+
         // Anteprime in Lobby
         window.updateLobbyHostPreview = function() {
             const price = Math.max(0, parseFloat(document.getElementById('host-card-price')?.value) || 0);
-            const extra = parseInt(document.getElementById('host-player-cards')?.value) || 0;
-            const boardPlays = document.getElementById('host-board-plays')?.checked ?? true;
-            const totalHostCards = (boardPlays ? 6 : 0) + extra;
-            const totalEur = totalHostCards * price;
+            const personalCards = parseInt(document.getElementById('host-player-cards')?.value) || 0;
+            const totalEur = personalCards * price;
             const label = document.getElementById('lobby-host-quota-preview');
             if (label) {
-                if (boardPlays) {
-                    label.textContent = `Quota Banco: 6 tabellone${extra > 0 ? ` + ${extra} extra` : ''} = ${totalHostCards} cartelle (${formatEuro(totalEur)} nel montepremi)`;
+                if (personalCards > 0) {
+                    label.textContent = `La tua quota iniziale: ${personalCards} ${personalCards === 1 ? 'cartella' : 'cartelle'} = ${formatEuro(totalEur)} nel montepremi`;
                 } else {
-                    label.textContent = `Tabellone escluso: ${extra} cartelle personali (${formatEuro(totalEur)} nel montepremi)`;
+                    label.textContent = `0 cartelle personali: fai solo il Banco (${formatEuro(0)} di quota)`;
                 }
             }
         };
@@ -1090,10 +1116,16 @@
 
         window.createRoom = async function() {
             if (!appState.user) return;
-            const hostName = document.getElementById('host-name').value.trim() || 'Tomboliere';
+            const hostName = document.getElementById('host-name').value.trim();
+
+            if (!hostName) {
+                showFieldError('host-name', 'host-name-error');
+                showToast("⚠️ Inserisci il tuo nome prima di creare la partita!");
+                return;
+            }
+
             const cardPrice = Math.max(0, parseFloat(document.getElementById('host-card-price').value) || 0);
             const hostCardsCount = parseInt(document.getElementById('host-player-cards').value) || 0;
-            const boardPlays = document.getElementById('host-board-plays').checked;
 
             const pcts = {
                 ambo: Number(document.getElementById('lobby-pct-ambo').value) || 0,
@@ -1121,19 +1153,19 @@
                     hostId: appState.user.uid,
                     hostName,
                     cardPrice,
-                    boardPlays,
+                    boardPlays: false, // Il Tabellone 1-90 è solo di controllo: non costa e non vince
                     gameStarted: false,
                     roundNumber: 1,
                     extractedNumbers: [],
-                    usedRows: [], // Righe già premiate (es. "board_1_r0" oppure "uid_card1_r2")
+                    usedRows: [], // Righe già premiate (es. "uid_c1_r2")
                     lastWinEvent: null,
                     percentages: pcts,
                     prizes: {
-                        ambo: { won: false, winners: [], roundIndex: null },
-                        terno: { won: false, winners: [], roundIndex: null },
-                        quaterna: { won: false, winners: [], roundIndex: null },
-                        cinquina: { won: false, winners: [], roundIndex: null },
-                        tombola: { won: false, winners: [], roundIndex: null }
+                        ambo: { won: false, winners: [], roundIndex: null, lockedRowKeys: [] },
+                        terno: { won: false, winners: [], roundIndex: null, lockedRowKeys: [] },
+                        quaterna: { won: false, winners: [], roundIndex: null, lockedRowKeys: [] },
+                        cinquina: { won: false, winners: [], roundIndex: null, lockedRowKeys: [] },
+                        tombola: { won: false, winners: [], roundIndex: null, lockedRowKeys: [] }
                     },
                     createdAt: serverTimestamp()
                 };
@@ -1164,11 +1196,18 @@
         window.joinRoom = async function() {
             if (!appState.user) return;
             const rawCode = document.getElementById('join-code').value.trim().toUpperCase();
-            const playerName = document.getElementById('join-name').value.trim() || 'Parente';
+            const playerName = document.getElementById('join-name').value.trim();
             const cardsCount = parseInt(document.getElementById('join-cards-count').value) || 2;
 
             if (rawCode.length < 4) {
-                showToast("Inserisci un Codice Stanza valido!");
+                showFieldError('join-code', 'join-code-error');
+                showToast("⚠️ Inserisci un Codice Stanza valido!");
+                return;
+            }
+
+            if (!playerName) {
+                showFieldError('join-name', 'join-name-error');
+                showToast("⚠️ Inserisci il tuo nome prima di entrare nella stanza!");
                 return;
             }
 
@@ -1290,10 +1329,9 @@
         // =====================================================================
         // 3. SINCRONIZZAZIONE UI, PREMIO CORRENTE E CALCOLO AUTOMATICO CASSA
         // =====================================================================
-        function getPlayerEffectiveCards(player, room) {
-            const personalCards = Number(player.cardsCount) || 0;
-            const boardCards = (player.isHost && room.boardPlays) ? 6 : 0;
-            return personalCards + boardCards;
+        // Contano SOLO le cartelle personali acquistate (le 6 del Tabellone non costano e non vincono)
+        function getPlayerEffectiveCards(player) {
+            return Number(player.cardsCount) || 0;
         }
 
         function getNextUnwonPrize(room) {
@@ -1343,8 +1381,8 @@
                 document.getElementById('host-activegame-box').classList.toggle('hidden', !started);
             }
 
-            // Calcolo cassa e montepremi
-            const totalCardsInPlay = appState.playersList.reduce((sum, p) => sum + getPlayerEffectiveCards(p, room), 0);
+            // Calcolo cassa e montepremi (solo cartelle personali acquistate)
+            const totalCardsInPlay = appState.playersList.reduce((sum, p) => sum + getPlayerEffectiveCards(p), 0);
             const totalPot = totalCardsInPlay * (Number(room.cardPrice) || 0);
 
             document.getElementById('live-total-pot').textContent = formatEuro(totalPot);
@@ -1366,21 +1404,19 @@
 
             // Quota personale dovuta al banco
             const myPersonalCount = appState.myPlayerDoc ? (Number(appState.myPlayerDoc.cardsCount) || 0) : 0;
-            const myBoardCount = (isHost && room.boardPlays) ? 6 : 0;
-            const myEffectiveCount = myPersonalCount + myBoardCount;
-            const myTotalDue = myEffectiveCount * (Number(room.cardPrice) || 0);
+            const myTotalDue = myPersonalCount * (Number(room.cardPrice) || 0);
 
             const breakdownEl = document.getElementById('my-due-breakdown');
             if (breakdownEl) {
-                if (isHost && room.boardPlays) {
-                    breakdownEl.innerHTML = `Quota Banco: <strong>6 Tabellone</strong>${myPersonalCount > 0 ? ` + <strong>${myPersonalCount} extra</strong>` : ''} = <strong id="my-due-amount" class="text-gold-300">${formatEuro(myTotalDue)}</strong>`;
+                if (isHost) {
+                    breakdownEl.innerHTML = `Le tue cartelle personali: <strong>${myPersonalCount}</strong> = <strong id="my-due-amount" class="text-gold-300">${formatEuro(myTotalDue)}</strong> <span class="opacity-75">(Tabellone 1–90 gratuito)</span>`;
                 } else {
                     breakdownEl.innerHTML = `Quota da versare al banco: <strong id="my-due-amount" class="text-gold-300">${formatEuro(myTotalDue)}</strong>`;
                 }
             }
 
             const cardLabel = document.getElementById('in-game-card-label');
-            if (cardLabel) cardLabel.textContent = isHost ? 'Cartelle Extra:' : 'Cartelle:';
+            if (cardLabel) cardLabel.textContent = isHost ? 'Tue Cartelle:' : 'Cartelle:';
 
             // Blocco selezione cartelle per TUTTI (incluso Tomboliere) una volta avviata la partita
             const cardSelect = document.getElementById('in-game-card-count');
@@ -1397,10 +1433,8 @@
             if (cassaSub) {
                 cassaSub.textContent = started
                     ? '🔒 Partita avviata: quote e numero di cartelle sono bloccati fino alla prossima mano.'
-                    : '⏳ Fase di preparazione: i giocatori possono ancora scegliere le cartelle prima che il Tomboliere premi Inizia Partita.';
+                    : '⏳ Fase di preparazione: i giocatori (e il Tomboliere per sé) possono scegliere le cartelle prima dell\'avvio.';
             }
-
-            document.getElementById('board-plays-subtitle').classList.toggle('hidden', !room.boardPlays);
 
             // Aggiorna Barra Premi e Albo d'Oro
             renderLivePrizesBar(room, totalPot);
@@ -1488,7 +1522,7 @@
                     }).join('');
 
                     const balancesHtml = appState.playersList.map(p => {
-                        const due = getPlayerEffectiveCards(p, room) * (Number(room.cardPrice) || 0);
+                        const due = getPlayerEffectiveCards(p) * (Number(room.cardPrice) || 0);
                         const won = calculatePlayerWinnings(p, room, totalPot);
                         const net = won - due;
                         return `<div class="flex justify-between py-0.5 text-[11px]">
@@ -1643,7 +1677,7 @@
                 `).join('');
             }
 
-            // Griglia 6 sotto-cartelle del tabellone
+            // Griglia 6 sotto-cartelle del tabellone (solo controllo numeri)
             const gridContainer = document.getElementById('tabellone-grid');
             gridContainer.innerHTML = '';
             const subCards = [
@@ -1667,7 +1701,7 @@
                 const subHeader = document.createElement('div');
                 subHeader.className = 'flex items-center justify-between text-[10px] font-extrabold text-velvet-900/75 px-1 mb-1';
                 subHeader.innerHTML = `
-                    <span>Cartella Banco #${sc.id}</span>
+                    <span>Sotto-tabellone #${sc.id}</span>
                     <span>${subMarkedTotal}/15</span>
                 `;
                 box.appendChild(subHeader);
@@ -1702,24 +1736,24 @@
         }
 
         // =====================================================================
-        // 4. AVVIO PARTITA, ESTRAZIONE E VINCITE SU RIGHE DIVERSE
+        // 4. AVVIO PARTITA, ESTRAZIONE E VINCITE SU RIGHE DIVERSE (SOLO CARTELLE ACQUISTATE)
         // =====================================================================
         window.confirmHostStartGame = function() {
             const room = appState.roomData;
             if (!room || room.hostId !== appState.user?.uid) return;
 
-            const totalCardsInPlay = appState.playersList.reduce((sum, p) => sum + getPlayerEffectiveCards(p, room), 0);
+            const totalCardsInPlay = appState.playersList.reduce((sum, p) => sum + getPlayerEffectiveCards(p), 0);
             const totalPot = totalCardsInPlay * (Number(room.cardPrice) || 0);
 
             if (totalCardsInPlay === 0) {
-                showToast("⚠️ Nessuna cartella in gioco! Aggiungi almeno una cartella o attiva il Tabellone.");
+                showToast("⚠️ Nessuna cartella in gioco! Aggiungi almeno una cartella personale (o fai entrare un giocatore).");
                 return;
             }
 
             showGenericModal({
                 icon: '🚀',
                 title: 'Avviare la Partita?',
-                body: `Ci sono ${appState.playersList.length} partecipanti con ${totalCardsInPlay} cartelle totali (Montepremi: ${formatEuro(totalPot)}). Una volta avviata, nessuno potrà più modificare cartelle o prezzi.`,
+                body: `Ci sono ${appState.playersList.length} partecipanti con ${totalCardsInPlay} cartelle paganti in gioco (Montepremi: ${formatEuro(totalPot)}). Una volta avviata, nessuno potrà più modificare cartelle o prezzi.`,
                 confirmText: 'Sì, Inizia Partita!',
                 onConfirm: async () => {
                     try {
@@ -1733,67 +1767,13 @@
             });
         };
 
-        // Valuta i vincitori per il premio in palio ESCLUDENDO le righe già premiate in precedenza
+        // Valuta i vincitori ESCLUSIVAMENTE sulle cartelle personali acquistate (incluso il Tomboliere se ha comprato cartelle)
+        // ESCLUDENDO le righe già premiate in precedenza per Ambo/Terno/Quaterna/Cinquina
         function evaluateAllWinnersForPrize(room, players, extractedSet, targetPrize) {
             const winnersMap = new Map();
             const newlyUsedRowKeys = [];
             const alreadyUsedRows = new Set(room.usedRows || []);
 
-            // 1. Controlla le 6 sotto-cartelle del Tabellone se il Tomboliere gioca con il Banco
-            if (room.boardPlays) {
-                const subCards = [
-                    { id: 1, rowStart: 0, colStart: 1 }, { id: 2, rowStart: 0, colStart: 6 },
-                    { id: 3, rowStart: 3, colStart: 1 }, { id: 4, rowStart: 3, colStart: 6 },
-                    { id: 5, rowStart: 6, colStart: 1 }, { id: 6, rowStart: 6, colStart: 6 }
-                ];
-
-                for (const sc of subCards) {
-                    if (targetPrize.id === 'tombola') {
-                        // Tombola: tutta la sotto-cartella da 15 numeri completata (non dipende dalle singole righe)
-                        let subTotal = 0;
-                        for (let r = 0; r < 3; r++) {
-                            for (let c = 0; c < 5; c++) {
-                                const num = (sc.rowStart + r) * 10 + (sc.colStart + c);
-                                if (extractedSet.has(num)) subTotal++;
-                            }
-                        }
-                        if (subTotal === 15 && !winnersMap.has('board_bank')) {
-                            winnersMap.set('board_bank', {
-                                uid: 'board_bank',
-                                ownerUid: room.hostId,
-                                name: `${room.hostName} (Tabellone)`,
-                                detail: `Cartella Banco #${sc.id}`
-                            });
-                        }
-                    } else {
-                        // Ambo, Terno, Quaterna, Cinquina: controlla riga per riga solo su righe NON ancora usate
-                        for (let r = 0; r < 3; r++) {
-                            const rowKey = `board_${sc.id}_r${r}`;
-                            if (alreadyUsedRows.has(rowKey)) continue;
-
-                            let rowCount = 0;
-                            for (let c = 0; c < 5; c++) {
-                                const num = (sc.rowStart + r) * 10 + (sc.colStart + c);
-                                if (extractedSet.has(num)) rowCount++;
-                            }
-
-                            if (rowCount >= targetPrize.req) {
-                                newlyUsedRowKeys.push({ key: rowKey, prizeName: targetPrize.name });
-                                if (!winnersMap.has('board_bank')) {
-                                    winnersMap.set('board_bank', {
-                                        uid: 'board_bank',
-                                        ownerUid: room.hostId,
-                                        name: `${room.hostName} (Tabellone)`,
-                                        detail: `Cartella Banco #${sc.id} - Riga ${r + 1}`
-                                    });
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 2. Controlla tutte le cartelle personali di ogni giocatore collegato
             for (const p of players) {
                 let pCards = [];
                 try {
@@ -1895,7 +1875,7 @@
                         extractedNumbers: newExtracted
                     };
 
-                    // Verifica automatica del premio attualmente in palio (rispettando il vincolo delle righe diverse)
+                    // Verifica automatica del premio attualmente in palio (solo cartelle paganti, righe diverse)
                     const currentTarget = getNextUnwonPrize(room);
                     if (currentTarget) {
                         const evalResult = evaluateAllWinnersForPrize(room, appState.playersList, extractedSet, currentTarget);
@@ -1908,7 +1888,6 @@
                                 lockedRowKeys: evalResult.newlyUsedRowKeys.map(item => item.key)
                             };
 
-                            // Aggiunge le righe appena premiate a usedRows così non possono rivincere
                             const currentUsedRows = new Set(room.usedRows || []);
                             evalResult.newlyUsedRowKeys.forEach(item => currentUsedRows.add(item.key));
 
@@ -2050,23 +2029,23 @@
             const lastNum = room.extractedNumbers?.length > 0 ? room.extractedNumbers[room.extractedNumbers.length - 1] : null;
             const tokenEmoji = TOKENS[appState.selectedToken] || '🫘';
             const myUid = appState.user?.uid;
+            const isHost = room.hostId === myUid;
             const alreadyUsedRows = new Set(room.usedRows || []);
             const nextPrize = getNextUnwonPrize(room);
 
             if (!appState.localCards || appState.localCards.length === 0) {
-                const isHostWithBoard = room.hostId === myUid && room.boardPlays;
                 container.className = 'grid grid-cols-1';
                 container.innerHTML = `
                     <div class="bg-felt-950/60 border border-gold-500/25 rounded-3xl p-6 text-center text-ivory-200/80">
-                        <p class="text-3xl mb-2">${isHostWithBoard ? '👑' : '👀'}</p>
+                        <p class="text-3xl mb-2">${isHost ? '🧺' : '👀'}</p>
                         <p class="font-bold text-ivory-50">
-                            ${isHostWithBoard ? 'Stai giocando con le 6 Cartelle del Tabellone!' : 'Stai seguendo come Spettatore / Solo Banco'}
+                            ${isHost ? 'Stai facendo solo il Banco (0 cartelle personali)' : 'Stai seguendo come Spettatore'}
                         </p>
                         <p class="text-xs mt-1">
-                            ${isHostWithBoard 
-                                ? 'Le tue 6 cartelle del Tabellone partecipano automaticamente ad Ambo, Terno, Quaterna, Cinquina (su righe diverse) e Tombola.' 
-                                : (isRoomGameStarted(room) 
-                                    ? 'La partita è in corso: potrai prendere delle cartelle nella prossima mano.' 
+                            ${isRoomGameStarted(room)
+                                ? 'La partita è in corso: potrai acquistare cartelle nella prossima mano.'
+                                : (isHost
+                                    ? 'Il Tabellone 1–90 non vince: se vuoi concorrere anche tu ai premi, scegli da 1 a 6 cartelle personali nel menu qui sopra prima di avviare la partita!'
                                     : 'Se vuoi giocare anche tu, seleziona da 1 a 6 cartelle nel menu qui sopra prima che il Tomboliere inizi la partita.')}
                         </p>
                     </div>
@@ -2201,7 +2180,7 @@
                     cardsCount: newCount,
                     cardsJson: JSON.stringify(freshCards)
                 });
-                showToast(`Aggiornato a ${newCount} cartelle!`);
+                showToast(`Aggiornato a ${newCount} ${newCount === 1 ? 'cartella' : 'cartelle'}!`);
             } catch (err) {
                 console.error("Errore aggiornamento cartelle:", err);
             }
@@ -2238,7 +2217,7 @@
                     const prizePool = (totalPot * pct) / 100;
                     const share = prizePool / pObj.winners.length;
                     pObj.winners.forEach(w => {
-                        if (w.uid === player.uid || (player.isHost && w.uid === 'board_bank')) {
+                        if (w.uid === player.uid) {
                             wonTotal += share;
                         }
                     });
@@ -2253,9 +2232,7 @@
 
             appState.playersList.forEach(p => {
                 const personalCount = Number(p.cardsCount) || 0;
-                const boardCount = (p.isHost && room.boardPlays) ? 6 : 0;
-                const effectiveCount = personalCount + boardCount;
-                const due = effectiveCount * (Number(room.cardPrice) || 0);
+                const due = personalCount * (Number(room.cardPrice) || 0);
                 const won = calculatePlayerWinnings(p, room, totalPot);
                 const net = won - due;
                 const isMe = p.uid === appState.user?.uid;
@@ -2271,16 +2248,16 @@
                             ${p.isHost ? '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-gold-500/25 text-gold-300 border border-gold-400/40">BANCO / TOMBOLIERE</span>' : ''}
                             ${isMe && !p.isHost ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Tu</span>' : ''}
                         </div>
-                        ${p.isHost && room.boardPlays ? `<span class="block text-[10px] text-gold-300/80 mt-0.5">6 Tabellone${personalCount > 0 ? ` + ${personalCount} extra` : ''}</span>` : ''}
+                        ${p.isHost ? `<span class="block text-[10px] text-gold-300/80 mt-0.5">${personalCount > 0 ? `${personalCount} cartelle personali in gioco` : 'Solo Banco (Tabellone 1–90 gratuito)'}</span>` : ''}
                     </td>
                     <td class="py-3 px-2 text-center font-extrabold text-gold-300">
                         ${(isHost && !started) ? `
                             <div class="inline-flex items-center gap-1 bg-velvet-900 rounded-lg px-1.5 py-0.5 border border-gold-500/30">
-                                <button onclick="hostAdjustPlayerCards('${p.uid}', ${Math.max(0, personalCount - 1)})" class="px-1.5 text-ivory-200 hover:text-gold-300 font-black" title="Riduci cartelle personali">-</button>
-                                <span class="px-1">${effectiveCount}</span>
-                                <button onclick="hostAdjustPlayerCards('${p.uid}', ${Math.min(6, personalCount + 1)})" class="px-1.5 text-ivory-200 hover:text-gold-300 font-black" title="Aggiungi cartella personale">+</button>
+                                <button onclick="hostAdjustPlayerCards('${p.uid}', ${Math.max(0, personalCount - 1)})" class="px-1.5 text-ivory-200 hover:text-gold-300 font-black" title="Riduci cartelle">-</button>
+                                <span class="px-1">${personalCount}</span>
+                                <button onclick="hostAdjustPlayerCards('${p.uid}', ${Math.min(6, personalCount + 1)})" class="px-1.5 text-ivory-200 hover:text-gold-300 font-black" title="Aggiungi cartella">+</button>
                             </div>
-                        ` : `<span>${effectiveCount} ${started ? '<span class="text-[10px] opacity-60">🔒</span>' : ''}</span>`}
+                        ` : `<span>${personalCount} ${started ? '<span class="text-[10px] opacity-60">🔒</span>' : ''}</span>`}
                     </td>
                     <td class="py-3 px-2 text-right font-bold text-ivory-200">
                         ${formatEuro(due)}
@@ -2366,11 +2343,8 @@
             const started = isRoomGameStarted(room);
 
             const priceInput = document.getElementById('modal-card-price');
-            const boardCheck = document.getElementById('modal-board-plays');
             priceInput.value = room.cardPrice;
-            boardCheck.checked = !!room.boardPlays;
             priceInput.disabled = started;
-            boardCheck.disabled = started;
 
             const ids = ['ambo', 'terno', 'quaterna', 'cinquina', 'tombola'];
             const defaults = { ambo: 10, terno: 15, quaterna: 20, cinquina: 25, tombola: 30 };
@@ -2410,12 +2384,7 @@
 
         window.updatePctPreview = function() {
             const price = Math.max(0, parseFloat(document.getElementById('modal-card-price').value) || 0);
-            const boardPlays = document.getElementById('modal-board-plays').checked;
-            const totalCards = appState.playersList.reduce((sum, p) => {
-                const personal = Number(p.cardsCount) || 0;
-                const board = (p.isHost && boardPlays) ? 6 : 0;
-                return sum + personal + board;
-            }, 0);
+            const totalCards = appState.playersList.reduce((sum, p) => sum + getPlayerEffectiveCards(p), 0);
             const pot = price * totalCards;
 
             const ids = ['ambo', 'terno', 'quaterna', 'cinquina', 'tombola'];
@@ -2474,7 +2443,11 @@
                 showInput: true,
                 confirmText: 'Conferma Vincitore',
                 onConfirm: async (winnerName) => {
-                    const name = winnerName.trim() || `${appState.roomData.hostName} (Tabellone)`;
+                    const name = winnerName.trim();
+                    if (!name) {
+                        showToast("⚠️ Inserisci il nome del vincitore.");
+                        return;
+                    }
                     const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'tombola_rooms', appState.roomCode);
                     const currentDrawIndex = (appState.roomData?.extractedNumbers || []).length;
                     await updateDoc(roomRef, {
@@ -2511,7 +2484,6 @@
             }
 
             const price = Math.max(0, parseFloat(document.getElementById('modal-card-price').value) || 0);
-            const boardPlays = document.getElementById('modal-board-plays').checked;
 
             const pcts = {
                 ambo: Number(document.getElementById('pct-ambo').value) || 0,
@@ -2531,7 +2503,7 @@
                 const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'tombola_rooms', appState.roomCode);
                 await updateDoc(roomRef, {
                     cardPrice: price,
-                    boardPlays: boardPlays,
+                    boardPlays: false,
                     percentages: pcts
                 });
                 closeHostSettingsModal();
